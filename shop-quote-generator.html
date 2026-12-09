@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小店报价单生成器</title>
+  <style>
+    :root {
+      --accent: #1e3a5f;
+      --accent-light: #f0f4f8;
+      --accent-border: #c5d3e0;
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --border: #d1d5db;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部声明与导航 */
+    .top-notice {
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      text-align: center;
+      padding: 6px 12px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+
+    .app-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 按钮样式 */
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    button:active {
+      background: #f3f4f6;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #162c48;
+      border-color: #162c48;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-bg);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn-small {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* 模板切换分段按钮 */
+    .template-switcher {
+      display: inline-flex;
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .template-btn {
+      border: none;
+      border-right: 1px solid var(--accent-border);
+      border-radius: 0;
+      padding: 7px 14px;
+      background: var(--surface);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .template-btn:last-child {
+      border-right: none;
+    }
+
+    .template-btn:hover {
+      background: var(--accent-light);
+    }
+
+    .template-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    /* 主体布局 */
+    .workspace {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+      display: grid;
+      grid-template-columns: minmax(390px, 430px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* 编辑区 */
+    .editor-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .card-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="number"] {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+      min-width: 0;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.12);
+    }
+
+    input[type="number"] {
+      text-align: right;
+    }
+
+    /* 明细编辑列表 */
+    .items-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-row-header {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 52px 66px 60px 38px;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    .item-row-header span.num {
+      text-align: right;
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 52px 66px 60px 38px;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .item-amount {
+      text-align: right;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      padding-right: 4px;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item-del-btn {
+      padding: 6px 0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+    }
+
+    .item-del-btn:hover {
+      background: var(--danger-bg);
+      border-color: #f87171;
+    }
+
+    .mobile-field-label {
+      display: none;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .items-toolbar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .summary-editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .calc-preview-box {
+      background: var(--accent-light);
+      border: 1px solid var(--accent-border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .calc-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .calc-line.total {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      padding-top: 4px;
+      margin-top: 2px;
+      border-top: 1px dashed var(--accent-border);
+    }
+
+    .calc-uppercase {
+      font-size: 12px;
+      color: var(--text);
+      padding-top: 2px;
+    }
+
+    /* 预览区容器 */
+    .preview-panel {
+      min-width: 0;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .preview-scroll-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px 16px;
+    }
+
+    /* A4 比例单据纸张：宽 794px，最小高 1123px（96dpi 下 210x297mm） */
+    .a4-sheet {
+      width: 794px;
+      min-height: 1123px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      padding: 44px 48px 40px;
+      display: flex;
+      flex-direction: column;
+      color: #111111;
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .doc-merchant-name {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .doc-merchant-meta {
+      font-size: 12px;
+      color: #374151;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+
+    .doc-title-block {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .doc-type-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 6px;
+      line-height: 1.2;
+    }
+
+    .doc-tag-note {
+      margin-top: 6px;
+      display: inline-block;
+      font-size: 12px;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 2px 8px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+
+    .doc-info-bar {
+      display: grid;
+      grid-template-columns: 1.2fr 1.2fr 1fr;
+      gap: 8px 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+
+    .doc-info-item {
+      word-break: break-word;
+    }
+
+    .doc-info-label {
+      color: #4b5563;
+      margin-right: 4px;
+    }
+
+    .doc-info-value {
+      font-weight: 600;
+      color: #111111;
+    }
+
+    /* 单据明细表 */
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 13px;
+      table-layout: fixed;
+    }
+
+    .doc-table th {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 8px 8px;
+      text-align: left;
+      border: 1px solid var(--accent);
+    }
+
+    .doc-table th.center,
+    .doc-table td.center {
+      text-align: center;
+    }
+
+    .doc-table th.right,
+    .doc-table td.right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-table td {
+      padding: 8px 8px;
+      border: 1px solid #d1d5db;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+
+    .doc-table tbody tr:nth-child(even) {
+      background: #f9fafb;
+    }
+
+    .doc-empty-row td {
+      text-align: center;
+      color: #9ca3af;
+      padding: 24px 8px;
+    }
+
+    /* 汇总与大写 */
+    .doc-summary-section {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .doc-uppercase-box {
+      flex: 1;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .doc-uppercase-label {
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 4px;
+    }
+
+    .doc-uppercase-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111111;
+      letter-spacing: 0.5px;
+    }
+
+    .doc-template-remark {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #4b5563;
+      line-height: 1.5;
+    }
+
+    .doc-totals-table {
+      width: 260px;
+      flex-shrink: 0;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .doc-totals-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .doc-totals-table td.val {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-totals-table tr.final-row td {
+      border-top: 2px solid var(--accent);
+      border-bottom: 2px solid var(--accent);
+      padding: 8px 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* 底部签字与页脚 */
+    .doc-footer {
+      margin-top: auto;
+      padding-top: 36px;
+    }
+
+    .doc-signatures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+
+    .sig-line {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      min-height: 36px;
+    }
+
+    .sig-label {
+      white-space: nowrap;
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .sig-blank {
+      flex: 1;
+      border-bottom: 1px solid #6b7280;
+      height: 18px;
+    }
+
+    .doc-footnote {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #6b7280;
+      text-align: center;
+      border-top: 1px dashed #d1d5db;
+      padding-top: 8px;
+    }
+
+    /* 轻提示 */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      opacity: 0.92;
+    }
+
+    /* 响应式：平板与手机端（含 375px） */
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 16px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-header {
+        padding: 10px 12px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .app-title-wrap {
+        justify-content: space-between;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .template-switcher {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+
+      .template-btn {
+        padding: 8px 4px;
+        text-align: center;
+      }
+
+      .header-actions > button {
+        flex: 1;
+        padding: 8px 6px;
+        text-align: center;
+      }
+
+      .card {
+        padding: 12px;
+      }
+
+      .form-grid,
+      .summary-editor-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .item-row-header {
+        display: none;
+      }
+
+      .item-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 10px;
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        background: #fafafa;
+      }
+
+      .item-cell-name {
+        grid-column: 1 / -1;
+      }
+
+      .item-cell-spec {
+        grid-column: 1 / -1;
+      }
+
+      .item-cell-amount {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 4px;
+      }
+
+      .item-cell-del {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding-top: 4px;
+      }
+
+      .item-del-btn {
+        padding: 5px 12px;
+      }
+
+      .mobile-field-label {
+        display: block;
+      }
+
+      .preview-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .preview-scroll-wrap {
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: #e5e7eb;
+        padding: 8px;
+      }
+
+      .a4-sheet {
+        margin: 0;
+      }
+    }
+
+    /* 打印样式：仅打印单据 */
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .workspace {
+        display: block !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .preview-panel,
+      .preview-scroll-wrap {
+        overflow: visible !important;
+        border: none !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .a4-sheet {
+        width: 100% !important;
+        min-height: 277mm !important;
+        margin: 0 !important;
+        padding: 6mm 8mm !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      .doc-table th {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .doc-table tbody tr:nth-child(even) {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-notice no-print">
+    本工具生成的是报价单/收据等商业单据，不是税务发票。
+  </div>
+
+  <header class="app-header no-print">
+    <div class="app-title-wrap">
+      <h1 class="app-title">小店报价单生成器</h1>
+      <span class="app-subtitle">离线单文件 · 自动保存</span>
+    </div>
+
+    <div class="header-actions">
+      <div class="template-switcher" role="group" aria-label="单据模板切换">
+        <button type="button" class="template-btn active" data-template="quote">报价单</button>
+        <button type="button" class="template-btn" data-template="receipt">收据</button>
+        <button type="button" class="template-btn" data-template="delivery">送货单</button>
+      </div>
+      <button type="button" id="btnDownloadPng" class="btn-primary">下载 PNG</button>
+      <button type="button" id="btnPrint">打印</button>
+      <button type="button" id="btnClear" class="btn-danger">一键清空</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左侧编辑区 -->
+    <section class="editor-panel no-print" aria-label="单据编辑区">
+      <!-- 商家信息 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">商家信息</h2>
+          <span class="card-hint">自动记住，下次打开仍在</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="merchantName">店名</label>
+            <input type="text" id="merchantName" placeholder="例如：阿强手机维修">
+          </div>
+          <div class="form-field">
+            <label for="merchantPhone">联系电话</label>
+            <input type="tel" id="merchantPhone" placeholder="例如：138-0013-8899">
+          </div>
+          <div class="form-field full">
+            <label for="merchantAddress">店铺地址</label>
+            <input type="text" id="merchantAddress" placeholder="例如：深圳市福田区华强北电子大厦 2 楼 A208 档">
+          </div>
+        </div>
+      </div>
+
+      <!-- 客户信息 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">客户与日期</h2>
+          <span class="card-hint">日期默认今天，可修改</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="customerName">客户姓名</label>
+            <input type="text" id="customerName" placeholder="客户姓名或称呼">
+          </div>
+          <div class="form-field">
+            <label for="customerPhone">客户电话</label>
+            <input type="tel" id="customerPhone" placeholder="客户手机号">
+          </div>
+          <div class="form-field full">
+            <label for="docDate">开单日期</label>
+            <input type="date" id="docDate">
+          </div>
+        </div>
+      </div>
+
+      <!-- 明细表 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">项目明细</h2>
+          <button type="button" id="btnAddRow" class="btn-small btn-primary">+ 增加行</button>
+        </div>
+
+        <div class="item-row-header" aria-hidden="true">
+          <span>项目名称</span>
+          <span>规格</span>
+          <span class="num">数量</span>
+          <span class="num">单价(元)</span>
+          <span class="num">金额</span>
+          <span>操作</span>
+        </div>
+
+        <div id="itemsEditorList" class="items-editor-list"></div>
+
+        <div class="items-toolbar">
+          <span id="itemCountText" class="card-hint">共 0 项</span>
+          <button type="button" id="btnResetDemo" class="btn-small">恢复演示数据</button>
+        </div>
+      </div>
+
+      <!-- 折扣、定金与金额汇总 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">优惠与收款</h2>
+          <span class="card-hint">填数自动扣减</span>
+        </div>
+        <div class="summary-editor-grid">
+          <div class="form-field">
+            <label for="discountInput">折扣 / 优惠（元）</label>
+            <input type="number" id="discountInput" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-field">
+            <label for="depositInput" id="depositFieldLabel">定金（元）</label>
+            <input type="number" id="depositInput" min="0" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="calc-preview-box">
+          <div class="calc-line">
+            <span>明细合计</span>
+            <span id="editorSubtotal">¥0.00</span>
+          </div>
+          <div class="calc-line">
+            <span>折扣扣减</span>
+            <span id="editorDiscount">-¥0.00</span>
+          </div>
+          <div class="calc-line">
+            <span id="editorDepositLabel">定金扣减</span>
+            <span id="editorDeposit">-¥0.00</span>
+          </div>
+          <div class="calc-line total">
+            <span id="editorPayableLabel">应收金额</span>
+            <span id="editorPayable">¥0.00</span>
+          </div>
+          <div class="calc-uppercase">
+            大写：<strong id="editorUppercase">零元整</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧 A4 预览区 -->
+    <section class="preview-panel" aria-label="单据预览区">
+      <div class="preview-bar no-print">
+        <span>A4 单据实时预览</span>
+        <span>手机端可左右滑动看全单据</span>
+      </div>
+
+      <div class="preview-scroll-wrap">
+        <article id="previewSheet" class="a4-sheet">
+          <!-- 单据头部 -->
+          <div class="doc-header">
+            <div class="doc-merchant-block">
+              <h2 id="pvMerchantName" class="doc-merchant-name">商家名称</h2>
+              <div class="doc-merchant-meta">
+                <div>电话：<span id="pvMerchantPhone">—</span></div>
+                <div>地址：<span id="pvMerchantAddress">—</span></div>
+              </div>
+            </div>
+            <div class="doc-title-block">
+              <h3 id="pvDocTitle" class="doc-type-title">报价单</h3>
+              <div id="pvDocBadge" class="doc-tag-note">有效期 7 天</div>
+            </div>
+          </div>
+
+          <!-- 客户信息行 -->
+          <div class="doc-info-bar">
+            <div class="doc-info-item">
+              <span class="doc-info-label">客户姓名：</span>
+              <span id="pvCustomerName" class="doc-info-value">—</span>
+            </div>
+            <div class="doc-info-item">
+              <span class="doc-info-label">客户电话：</span>
+              <span id="pvCustomerPhone" class="doc-info-value">—</span>
+            </div>
+            <div class="doc-info-item">
+              <span class="doc-info-label">日期：</span>
+              <span id="pvDocDate" class="doc-info-value">—</span>
+            </div>
+          </div>
+
+          <!-- 明细表格 -->
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th class="center" style="width: 48px;">序号</th>
+                <th style="width: 34%;">项目名称</th>
+                <th style="width: 24%;">规格</th>
+                <th class="right" style="width: 11%;">数量</th>
+                <th class="right" style="width: 14%;">单价(元)</th>
+                <th class="right" style="width: 17%;">金额(元)</th>
+              </tr>
+            </thead>
+            <tbody id="pvItemsBody"></tbody>
+          </table>
+
+          <!-- 汇总与中文大写 -->
+          <div class="doc-summary-section">
+            <div class="doc-uppercase-box">
+              <div id="pvUppercaseLabel" class="doc-uppercase-label">应收金额（中文大写）</div>
+              <div id="pvUppercaseText" class="doc-uppercase-text">零元整</div>
+              <div id="pvTemplateRemark" class="doc-template-remark"></div>
+            </div>
+
+            <table class="doc-totals-table">
+              <tbody>
+                <tr>
+                  <td>合计金额</td>
+                  <td id="pvSubtotal" class="val">¥0.00</td>
+                </tr>
+                <tr id="pvDiscountRow">
+                  <td>折扣优惠</td>
+                  <td id="pvDiscount" class="val">-¥0.00</td>
+                </tr>
+                <tr id="pvDepositRow">
+                  <td id="pvDepositLabel">定金</td>
+                  <td id="pvDeposit" class="val">-¥0.00</td>
+                </tr>
+                <tr class="final-row">
+                  <td id="pvPayableLabel">应收金额</td>
+                  <td id="pvPayable" class="val">¥0.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 底部签字与说明 -->
+          <div class="doc-footer">
+            <div class="doc-signatures">
+              <div class="sig-line">
+                <span id="pvSigLeft" class="sig-label">商家/经手人签字：</span>
+                <span class="sig-blank"></span>
+              </div>
+              <div class="sig-line">
+                <span id="pvSigRight" class="sig-label">客户确认签字：</span>
+                <span class="sig-blank"></span>
+              </div>
+            </div>
+            <div class="doc-footnote">
+              本单据为商业报价单/收据/送货单，非税务发票。
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_MERCHANT_KEY = 'shop_quote_merchant_v1';
+      var STORAGE_DOC_KEY = 'shop_quote_doc_v1';
+
+      var TEMPLATES = {
+        quote: {
+          title: '报价单',
+          badge: '有效期 7 天',
+          depositFieldLabel: '定金（元）',
+          editorDepositLabel: '定金扣减',
+          pvDepositLabel: '预付定金',
+          payableLabel: '应收金额',
+          uppercaseLabel: '应收金额（中文大写）',
+          remark: '说明：本报价单有效期 7 天，具体维修/供货周期以实际确认时间为准。',
+          sigLeft: '报价人签字：',
+          sigRight: '客户确认签字：'
+        },
+        receipt: {
+          title: '收据',
+          badge: '收款凭证',
+          depositFieldLabel: '已收金额（元）',
+          editorDepositLabel: '已收金额',
+          pvDepositLabel: '已收金额',
+          payableLabel: '待收余额',
+          uppercaseLabel: '待收余额（中文大写）',
+          remark: '说明：本收据仅作为收款凭证，已收金额见右侧明细栏，妥善保管。',
+          sigLeft: '收款人签字（盖章）：',
+          sigRight: '付款人签字：'
+        },
+        delivery: {
+          title: '送货单',
+          badge: '交付验收',
+          depositFieldLabel: '定金（元）',
+          editorDepositLabel: '定金扣减',
+          pvDepositLabel: '已付定金',
+          payableLabel: '应收金额',
+          uppercaseLabel: '应收金额（中文大写）',
+          remark: '说明：请收货人当面核对项目明细、规格与数量，签字即视为验收无误。',
+          sigLeft: '送货人签字：',
+          sigRight: '收货人签字：'
+        }
+      };
+
+      function getTodayStr() {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, '0');
+        var d = String(now.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function createDemoMerchant() {
+        return {
+          name: '阿强手机维修',
+          phone: '138-0013-8899',
+          address: '深圳市福田区华强北电子大厦 2 楼 A208 档'
+        };
+      }
+
+      function createDemoDoc() {
+        return {
+          template: 'quote',
+          customerName: '陈先生',
+          customerPhone: '139-2288-6611',
+          date: getTodayStr(),
+          discount: 50,
+          deposit: 200,
+          items: [
+            { name: '更换原装品质屏幕', spec: 'iPhone 14 Pro 总成', qty: 1, price: 680 },
+            { name: '更换高容量电池', spec: '3200mAh 零循环', qty: 1, price: 180 },
+            { name: '全屏高清钢化贴膜', spec: '防指纹防爆款', qty: 2, price: 25 },
+            { name: '更换尾插充电口', spec: '原厂充电排线', qty: 1, price: 120 },
+            { name: '听筒与扬声器除尘', spec: '深度超声清洁', qty: 1, price: 30 },
+            { name: '更换后盖玻璃', spec: '原色磨砂工艺', qty: 1, price: 220 },
+            { name: '更换后置摄像头镜片', spec: '蓝宝石耐磨片', qty: 1, price: 60 },
+            { name: '主板防水胶条重贴', spec: '整机气密还原', qty: 1, price: 40 },
+            { name: '更换音量开机排线', spec: '含侧键微动开关', qty: 1, price: 85 },
+            { name: '整机检测与数据备份', spec: '系统调试迁移', qty: 1, price: 50 }
+          ]
+        };
+      }
+
+      function safeReadStorage(key) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // 某些隐私模式下 localStorage 不可用，静默忽略
+        }
+      }
+
+      function roundMoney(num) {
+        var n = Number(num);
+        if (!isFinite(n)) return 0;
+        return Math.round(n * 100) / 100;
+      }
+
+      function formatMoney(num) {
+        return roundMoney(num).toFixed(2);
+      }
+
+      function formatQty(num) {
+        var n = Number(num);
+        if (!isFinite(n)) return '0';
+        return String(Math.round(n * 1000) / 1000);
+      }
+
+      /**
+       * 金额转中文财务大写（如 576 -> 伍佰柒拾陆元整）
+       */
+      function toChineseCurrency(amount) {
+        var n = roundMoney(amount);
+        if (n === 0) return '零元整';
+
+        var isNegative = n < 0;
+        n = Math.abs(n);
+
+        var fractionUnits = ['角', '分'];
+        var digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+        var intUnits = [
+          ['元', '万', '亿', '兆'],
+          ['', '拾', '佰', '仟']
+        ];
+
+        var centsTotal = Math.round(n * 100);
+        var integerPart = Math.floor(centsTotal / 100);
+        var jiao = Math.floor((centsTotal % 100) / 10);
+        var fen = centsTotal % 10;
+
+        var intStr = '';
+        if (integerPart > 0) {
+          var unitPos = 0;
+          var temp = integerPart;
+          while (temp > 0) {
+            var section = temp % 10000;
+            var sectionStr = '';
+            var zeroFlag = false;
+            var hasDigit = false;
+            for (var i = 0; i < 4; i++) {
+              var d = section % 10;
+              section = Math.floor(section / 10);
+              if (d === 0) {
+                if (hasDigit) zeroFlag = true;
+              } else {
+                if (zeroFlag) {
+                  sectionStr = digits[0] + sectionStr;
+                  zeroFlag = false;
+                }
+                sectionStr = digits[d] + intUnits[1][i] + sectionStr;
+                hasDigit = true;
+              }
+            }
+            if (sectionStr !== '') {
+              sectionStr += intUnits[0][unitPos];
+              // 若本节小于 1000 且高位还有节，需要补零
+              if (temp >= 10000 && (temp % 10000) < 1000) {
+                sectionStr = digits[0] + sectionStr;
+              }
+              intStr = sectionStr + intStr;
+            } else if (unitPos === 0 && intStr !== '') {
+              intStr = intUnits[0][0] + intStr;
+            } else if (intStr !== '' && intStr.charAt(0) !== digits[0]) {
+              intStr = digits[0] + intStr;
+            }
+            temp = Math.floor(temp / 10000);
+            unitPos++;
+          }
+          // 确保以“元”结尾
+          if (intStr.indexOf('元') === -1) {
+            intStr += '元';
+          }
+          intStr = intStr.replace(/零+/g, '零').replace(/零元/g, '元').replace(/零万/g, '万').replace(/零亿/g, '亿');
+        }
+
+        var decStr = '';
+        if (jiao === 0 && fen === 0) {
+          decStr = '整';
+        } else {
+          if (jiao > 0) {
+            decStr += digits[jiao] + fractionUnits[0];
+          } else if (integerPart > 0 && fen > 0) {
+            decStr += '零';
+          }
+          if (fen > 0) {
+            decStr += digits[fen] + fractionUnits[1];
+          }
+        }
+
+        return (isNegative ? '负' : '') + intStr + decStr;
+      }
+
+      // 状态初始化
+      var savedMerchant = safeReadStorage(STORAGE_MERCHANT_KEY);
+      var savedDoc = safeReadStorage(STORAGE_DOC_KEY);
+
+      var state = {
+        merchant: savedMerchant && typeof savedMerchant === 'object'
+          ? {
+              name: String(savedMerchant.name || ''),
+              phone: String(savedMerchant.phone || ''),
+              address: String(savedMerchant.address || '')
+            }
+          : createDemoMerchant(),
+        doc: savedDoc && typeof savedDoc === 'object' && Array.isArray(savedDoc.items)
+          ? {
+              template: TEMPLATES[savedDoc.template] ? savedDoc.template : 'quote',
+              customerName: String(savedDoc.customerName || ''),
+              customerPhone: String(savedDoc.customerPhone || ''),
+              date: String(savedDoc.date || getTodayStr()),
+              discount: savedDoc.discount === '' || savedDoc.discount === null || savedDoc.discount === undefined ? '' : Number(savedDoc.discount),
+              deposit: savedDoc.deposit === '' || savedDoc.deposit === null || savedDoc.deposit === undefined ? '' : Number(savedDoc.deposit),
+              items: savedDoc.items.map(function (it) {
+                return {
+                  name: String((it && it.name) || ''),
+                  spec: String((it && it.spec) || ''),
+                  qty: it && it.qty !== '' && it.qty !== undefined && it.qty !== null ? Number(it.qty) : '',
+                  price: it && it.price !== '' && it.price !== undefined && it.price !== null ? Number(it.price) : ''
+                };
+              })
+            }
+          : createDemoDoc()
+      };
+
+      // 首次打开无缓存时把演示数据落盘，确保刷新一致
+      if (!savedMerchant) safeWriteStorage(STORAGE_MERCHANT_KEY, state.merchant);
+      if (!savedDoc) safeWriteStorage(STORAGE_DOC_KEY, state.doc);
+
+      // DOM 引用
+      var el = {
+        merchantName: document.getElementById('merchantName'),
+        merchantPhone: document.getElementById('merchantPhone'),
+        merchantAddress: document.getElementById('merchantAddress'),
+        customerName: document.getElementById('customerName'),
+        customerPhone: document.getElementById('customerPhone'),
+        docDate: document.getElementById('docDate'),
+        discountInput: document.getElementById('discountInput'),
+        depositInput: document.getElementById('depositInput'),
+        depositFieldLabel: document.getElementById('depositFieldLabel'),
+        itemsEditorList: document.getElementById('itemsEditorList'),
+        itemCountText: document.getElementById('itemCountText'),
+        btnAddRow: document.getElementById('btnAddRow'),
+        btnResetDemo: document.getElementById('btnResetDemo'),
+        btnDownloadPng: document.getElementById('btnDownloadPng'),
+        btnPrint: document.getElementById('btnPrint'),
+        btnClear: document.getElementById('btnClear'),
+        templateBtns: document.querySelectorAll('.template-btn'),
+
+        editorSubtotal: document.getElementById('editorSubtotal'),
+        editorDiscount: document.getElementById('editorDiscount'),
+        editorDepositLabel: document.getElementById('editorDepositLabel'),
+        editorDeposit: document.getElementById('editorDeposit'),
+        editorPayableLabel: document.getElementById('editorPayableLabel'),
+        editorPayable: document.getElementById('editorPayable'),
+        editorUppercase: document.getElementById('editorUppercase'),
+
+        pvMerchantName: document.getElementById('pvMerchantName'),
+        pvMerchantPhone: document.getElementById('pvMerchantPhone'),
+        pvMerchantAddress: document.getElementById('pvMerchantAddress'),
+        pvDocTitle: document.getElementById('pvDocTitle'),
+        pvDocBadge: document.getElementById('pvDocBadge'),
+        pvCustomerName: document.getElementById('pvCustomerName'),
+        pvCustomerPhone: document.getElementById('pvCustomerPhone'),
+        pvDocDate: document.getElementById('pvDocDate'),
+        pvItemsBody: document.getElementById('pvItemsBody'),
+        pvUppercaseLabel: document.getElementById('pvUppercaseLabel'),
+        pvUppercaseText: document.getElementById('pvUppercaseText'),
+        pvTemplateRemark: document.getElementById('pvTemplateRemark'),
+        pvSubtotal: document.getElementById('pvSubtotal'),
+        pvDiscountRow: document.getElementById('pvDiscountRow'),
+        pvDiscount: document.getElementById('pvDiscount'),
+        pvDepositRow: document.getElementById('pvDepositRow'),
+        pvDepositLabel: document.getElementById('pvDepositLabel'),
+        pvDeposit: document.getElementById('pvDeposit'),
+        pvPayableLabel: document.getElementById('pvPayableLabel'),
+        pvPayable: document.getElementById('pvPayable'),
+        pvSigLeft: document.getElementById('pvSigLeft'),
+        pvSigRight: document.getElementById('pvSigRight'),
+        toast: document.getElementById('toast')
+      };
+
+      var toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 2000);
+      }
+
+      function computeTotals() {
+        var subtotal = 0;
+        var rowAmounts = state.doc.items.map(function (it) {
+          var q = Number(it.qty);
+          var p = Number(it.price);
+          var amt = roundMoney((isFinite(q) ? q : 0) * (isFinite(p) ? p : 0));
+          subtotal = roundMoney(subtotal + amt);
+          return amt;
+        });
+        var discount = roundMoney(Number(state.doc.discount) || 0);
+        var deposit = roundMoney(Number(state.doc.deposit) || 0);
+        var payable = roundMoney(subtotal - discount - deposit);
+        var uppercase = toChineseCurrency(payable);
+        return {
+          rowAmounts: rowAmounts,
+          subtotal: subtotal,
+          discount: discount,
+          deposit: deposit,
+          payable: payable,
+          uppercase: uppercase
+        };
+      }
+
+      function saveMerchant() {
+        safeWriteStorage(STORAGE_MERCHANT_KEY, state.merchant);
+      }
+
+      function saveDoc() {
+        safeWriteStorage(STORAGE_DOC_KEY, state.doc);
+      }
+
+      function syncInputsFromState() {
+        el.merchantName.value = state.merchant.name;
+        el.merchantPhone.value = state.merchant.phone;
+        el.merchantAddress.value = state.merchant.address;
+        el.customerName.value = state.doc.customerName;
+        el.customerPhone.value = state.doc.customerPhone;
+        el.docDate.value = state.doc.date;
+        el.discountInput.value = state.doc.discount === '' ? '' : state.doc.discount;
+        el.depositInput.value = state.doc.deposit === '' ? '' : state.doc.deposit;
+      }
+
+      function renderItemsEditor() {
+        el.itemsEditorList.innerHTML = '';
+        var totals = computeTotals();
+
+        state.doc.items.forEach(function (item, idx) {
+          var row = document.createElement('div');
+          row.className = 'item-row';
+          row.dataset.index = String(idx);
+
+          // 项目名称
+          var nameCell = document.createElement('div');
+          nameCell.className = 'item-cell-name';
+          nameCell.innerHTML = '<span class="mobile-field-label">项目名称</span>';
+          var nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.placeholder = '项目名称';
+          nameInput.value = item.name;
+          nameInput.addEventListener('input', function () {
+            state.doc.items[idx].name = nameInput.value;
+            saveDoc();
+            renderPreviewAndSummary();
+          });
+          nameCell.appendChild(nameInput);
+
+          // 规格
+          var specCell = document.createElement('div');
+          specCell.className = 'item-cell-spec';
+          specCell.innerHTML = '<span class="mobile-field-label">规格</span>';
+          var specInput = document.createElement('input');
+          specInput.type = 'text';
+          specInput.placeholder = '规格/型号';
+          specInput.value = item.spec;
+          specInput.addEventListener('input', function () {
+            state.doc.items[idx].spec = specInput.value;
+            saveDoc();
+            renderPreviewAndSummary();
+          });
+          specCell.appendChild(specInput);
+
+          // 数量
+          var qtyCell = document.createElement('div');
+          qtyCell.className = 'item-cell-qty';
+          qtyCell.innerHTML = '<span class="mobile-field-label">数量</span>';
+          var qtyInput = document.createElement('input');
+          qtyInput.type = 'number';
+          qtyInput.step = 'any';
+          qtyInput.min = '0';
+          qtyInput.placeholder = '0';
+          qtyInput.value = item.qty === '' ? '' : item.qty;
+          qtyInput.addEventListener('input', function () {
+            state.doc.items[idx].qty = qtyInput.value === '' ? '' : Number(qtyInput.value);
+            saveDoc();
+            updateRowAmountDisplay(idx, amountSpan);
+            renderPreviewAndSummary();
+          });
+          qtyCell.appendChild(qtyInput);
+
+          // 单价
+          var priceCell = document.createElement('div');
+          priceCell.className = 'item-cell-price';
+          priceCell.innerHTML = '<span class="mobile-field-label">单价(元)</span>';
+          var priceInput = document.createElement('input');
+          priceInput.type = 'number';
+          priceInput.step = '0.01';
+          priceInput.min = '0';
+          priceInput.placeholder = '0.00';
+          priceInput.value = item.price === '' ? '' : item.price;
+          priceInput.addEventListener('input', function () {
+            state.doc.items[idx].price = priceInput.value === '' ? '' : Number(priceInput.value);
+            saveDoc();
+            updateRowAmountDisplay(idx, amountSpan);
+            renderPreviewAndSummary();
+          });
+          priceCell.appendChild(priceInput);
+
+          // 金额
+          var amountCell = document.createElement('div');
+          amountCell.className = 'item-cell-amount';
+          amountCell.innerHTML = '<span class="mobile-field-label">小计</span>';
+          var amountSpan = document.createElement('span');
+          amountSpan.className = 'item-amount';
+          amountSpan.textContent = formatMoney(totals.rowAmounts[idx]);
+          amountCell.appendChild(amountSpan);
+
+          // 删除按钮
+          var delCell = document.createElement('div');
+          delCell.className = 'item-cell-del';
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'item-del-btn';
+          delBtn.textContent = '删除';
+          delBtn.setAttribute('aria-label', '删除第 ' + (idx + 1) + ' 行');
+          delBtn.addEventListener('click', function () {
+            state.doc.items.splice(idx, 1);
+            saveDoc();
+            renderItemsEditor();
+            renderPreviewAndSummary();
+          });
+          delCell.appendChild(delBtn);
+
+          row.appendChild(nameCell);
+          row.appendChild(specCell);
+          row.appendChild(qtyCell);
+          row.appendChild(priceCell);
+          row.appendChild(amountCell);
+          row.appendChild(delCell);
+
+          el.itemsEditorList.appendChild(row);
+        });
+
+        el.itemCountText.textContent = '共 ' + state.doc.items.length + ' 项';
+      }
+
+      function updateRowAmountDisplay(idx, spanEl) {
+        var it = state.doc.items[idx];
+        var amt = roundMoney((Number(it.qty) || 0) * (Number(it.price) || 0));
+        spanEl.textContent = formatMoney(amt);
+      }
+
+      function renderTemplateButtons() {
+        el.templateBtns.forEach(function (btn) {
+          var isActive = btn.dataset.template === state.doc.template;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+      }
+
+      function renderPreviewAndSummary() {
+        var tpl = TEMPLATES[state.doc.template] || TEMPLATES.quote;
+        var totals = computeTotals();
+
+        // 模板文字同步
+        el.depositFieldLabel.textContent = tpl.depositFieldLabel;
+        el.editorDepositLabel.textContent = tpl.editorDepositLabel;
+        el.editorPayableLabel.textContent = tpl.payableLabel;
+
+        // 编辑区实时计算栏
+        el.editorSubtotal.textContent = '¥' + formatMoney(totals.subtotal);
+        el.editorDiscount.textContent = '-¥' + formatMoney(totals.discount);
+        el.editorDeposit.textContent = '-¥' + formatMoney(totals.deposit);
+        el.editorPayable.textContent = '¥' + formatMoney(totals.payable);
+        el.editorUppercase.textContent = totals.uppercase;
+
+        // 预览区商家与标题
+        el.pvMerchantName.textContent = state.merchant.name.trim() || '（请填写店铺名称）';
+        el.pvMerchantPhone.textContent = state.merchant.phone.trim() || '—';
+        el.pvMerchantAddress.textContent = state.merchant.address.trim() || '—';
+        el.pvDocTitle.textContent = tpl.title;
+        el.pvDocBadge.textContent = tpl.badge;
+
+        // 预览区客户信息
+        el.pvCustomerName.textContent = state.doc.customerName.trim() || '—';
+        el.pvCustomerPhone.textContent = state.doc.customerPhone.trim() || '—';
+        el.pvDocDate.textContent = state.doc.date || '—';
+
+        // 预览区明细表
+        el.pvItemsBody.innerHTML = '';
+        if (state.doc.items.length === 0) {
+          var emptyTr = document.createElement('tr');
+          emptyTr.className = 'doc-empty-row';
+          var emptyTd = document.createElement('td');
+          emptyTd.colSpan = 6;
+          emptyTd.textContent = '暂无明细项目，请在左侧点击“+ 增加行”添加';
+          emptyTr.appendChild(emptyTd);
+          el.pvItemsBody.appendChild(emptyTr);
+        } else {
+          state.doc.items.forEach(function (it, i) {
+            var tr = document.createElement('tr');
+
+            var tdIdx = document.createElement('td');
+            tdIdx.className = 'center';
+            tdIdx.textContent = String(i + 1);
+
+            var tdName = document.createElement('td');
+            tdName.textContent = it.name || '—';
+
+            var tdSpec = document.createElement('td');
+            tdSpec.textContent = it.spec || '—';
+
+            var tdQty = document.createElement('td');
+            tdQty.className = 'right';
+            tdQty.textContent = formatQty(it.qty || 0);
+
+            var tdPrice = document.createElement('td');
+            tdPrice.className = 'right';
+            tdPrice.textContent = formatMoney(it.price || 0);
+
+            var tdAmt = document.createElement('td');
+            tdAmt.className = 'right';
+            tdAmt.textContent = formatMoney(totals.rowAmounts[i]);
+
+            tr.appendChild(tdIdx);
+            tr.appendChild(tdName);
+            tr.appendChild(tdSpec);
+            tr.appendChild(tdQty);
+            tr.appendChild(tdPrice);
+            tr.appendChild(tdAmt);
+            el.pvItemsBody.appendChild(tr);
+          });
+        }
+
+        // 预览区汇总、大写、说明与签字行
+        el.pvSubtotal.textContent = '¥' + formatMoney(totals.subtotal);
+        el.pvDiscount.textContent = '-¥' + formatMoney(totals.discount);
+        el.pvDepositLabel.textContent = tpl.pvDepositLabel;
+        el.pvDeposit.textContent = (state.doc.template === 'receipt' ? '¥' : '-¥') + formatMoney(totals.deposit);
+        el.pvPayableLabel.textContent = tpl.payableLabel;
+        el.pvPayable.textContent = '¥' + formatMoney(totals.payable);
+
+        el.pvUppercaseLabel.textContent = tpl.uppercaseLabel;
+        el.pvUppercaseText.textContent = totals.uppercase;
+        el.pvTemplateRemark.textContent = tpl.remark;
+
+        el.pvSigLeft.textContent = tpl.sigLeft;
+        el.pvSigRight.textContent = tpl.sigRight;
+      }
+
+      /**
+       * 使用原生 Canvas 2D 按高清晰度 A4 比例绘制单据并下载 PNG
+       * 完全不依赖外部图片或第三方库，双击 file:// 打开也可稳定导出
+       */
+      function wrapCanvasText(ctx, text, maxWidth) {
+        var str = String(text || '');
+        if (!str) return [''];
+        var lines = [];
+        var current = '';
+        for (var i = 0; i < str.length; i++) {
+          var ch = str.charAt(i);
+          if (ch === '\n') {
+            lines.push(current);
+            current = '';
+            continue;
+          }
+          var testLine = current + ch;
+          if (ctx.measureText(testLine).width > maxWidth && current !== '') {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = testLine;
+          }
+        }
+        if (current !== '' || lines.length === 0) {
+          lines.push(current);
+        }
+        return lines;
+      }
+
+      function exportToPng() {
+        var tpl = TEMPLATES[state.doc.template] || TEMPLATES.quote;
+        var totals = computeTotals();
+
+        var W = 1240; // A4 150dpi 宽度
+        var MIN_H = 1754; // A4 150dpi 高度
+        var PAD_X = 76;
+        var PAD_TOP = 68;
+        var PAD_BOTTOM = 60;
+        var CONTENT_W = W - PAD_X * 2;
+        var ACCENT = '#1e3a5f';
+        var FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif';
+
+        // 先用临时 canvas 测量动态行高
+        var measureCanvas = document.createElement('canvas');
+        var mCtx = measureCanvas.getContext('2d');
+
+        // 表格列宽定义（总计 1088px）
+        var cols = [
+          { label: '序号', width: 72, align: 'center' },
+          { label: '项目名称', width: 356, align: 'left' },
+          { label: '规格', width: 244, align: 'left' },
+          { label: '数量', width: 108, align: 'right' },
+          { label: '单价(元)', width: 148, align: 'right' },
+          { label: '金额(元)', width: 160, align: 'right' }
+        ];
+
+        mCtx.font = '20px ' + FONT;
+        var rowLayouts = [];
+        var totalTableRowsH = 0;
+
+        if (state.doc.items.length === 0) {
+          rowLayouts.push({ empty: true, height: 80 });
+          totalTableRowsH += 80;
+        } else {
+          state.doc.items.forEach(function (it, idx) {
+            var nameLines = wrapCanvasText(mCtx, it.name || '—', cols[1].width - 24);
+            var specLines = wrapCanvasText(mCtx, it.spec || '—', cols[2].width - 24);
+            var maxLines = Math.max(1, nameLines.length, specLines.length);
+            var rowH = Math.max(48, maxLines * 28 + 20);
+            rowLayouts.push({
+              empty: false,
+              height: rowH,
+              idx: String(idx + 1),
+              nameLines: nameLines,
+              specLines: specLines,
+              qty: formatQty(it.qty || 0),
+              price: formatMoney(it.price || 0),
+              amt: formatMoney(totals.rowAmounts[idx])
+            });
+            totalTableRowsH += rowH;
+          });
+        }
+
+        // 测量商家名称与地址换行
+        mCtx.font = 'bold 34px ' + FONT;
+        var merchantNameLines = wrapCanvasText(mCtx, state.merchant.name.trim() || '（请填写店铺名称）', CONTENT_W - 280);
+        mCtx.font = '19px ' + FONT;
+        var merchantAddrLines = wrapCanvasText(mCtx, '地址：' + (state.merchant.address.trim() || '—'), CONTENT_W - 280);
+
+        var headerH = Math.max(124, merchantNameLines.length * 42 + 34 + merchantAddrLines.length * 28 + 20);
+        var infoBarH = 62;
+        var tableHeaderH = 50;
+        var summaryH = 210;
+        var footerH = 150;
+
+        var neededH = PAD_TOP + headerH + infoBarH + 24 + tableHeaderH + totalTableRowsH + 28 + summaryH + 50 + footerH + PAD_BOTTOM;
+        var H = Math.max(MIN_H, neededH);
+
+        var canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        var ctx = canvas.getContext('2d');
+
+        // 白色背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // 1. 头部区域
+        var y = PAD_TOP;
+        ctx.fillStyle = ACCENT;
+        ctx.font = 'bold 34px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        merchantNameLines.forEach(function (line, i) {
+          ctx.fillText(line, PAD_X, y + i * 42);
+        });
+
+        var metaY = y + merchantNameLines.length * 42 + 8;
+        ctx.fillStyle = '#374151';
+        ctx.font = '19px ' + FONT;
+        ctx.fillText('电话：' + (state.merchant.phone.trim() || '—'), PAD_X, metaY);
+        metaY += 28;
+        merchantAddrLines.forEach(function (line, i) {
+          ctx.fillText(line, PAD_X, metaY + i * 28);
+        });
+
+        // 右侧单据大标题与角标
+        ctx.fillStyle = ACCENT;
+        ctx.font = 'bold 42px ' + FONT;
+        ctx.textAlign = 'right';
+        ctx.fillText(tpl.title, W - PAD_X, y);
+
+        ctx.font = 'bold 19px ' + FONT;
+        var badgeW = ctx.measureText(tpl.badge).width + 26;
+        var badgeH = 34;
+        var badgeX = W - PAD_X - badgeW;
+        var badgeY = y + 54;
+        ctx.strokeStyle = ACCENT;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tpl.badge, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1);
+
+        // 头部下划线
+        y += headerH;
+        ctx.strokeStyle = ACCENT;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, y);
+        ctx.lineTo(W - PAD_X, y);
+        ctx.stroke();
+
+        // 2. 客户信息栏
+        y += 20;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.font = '20px ' + FONT;
+
+        var col1X = PAD_X;
+        var col2X = PAD_X + 390;
+        var col3X = PAD_X + 770;
+
+        function drawInfoPair(label, val, xPos, yPos) {
+          ctx.fillStyle = '#4b5563';
+          ctx.font = '20px ' + FONT;
+          ctx.fillText(label, xPos, yPos);
+          var lw = ctx.measureText(label).width;
+          ctx.fillStyle = '#111111';
+          ctx.font = 'bold 20px ' + FONT;
+          ctx.fillText(val, xPos + lw, yPos);
+        }
+
+        drawInfoPair('客户姓名：', state.doc.customerName.trim() || '—', col1X, y);
+        drawInfoPair('客户电话：', state.doc.customerPhone.trim() || '—', col2X, y);
+        drawInfoPair('日期：', state.doc.date || '—', col3X, y);
+
+        y += 42;
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, y);
+        ctx.lineTo(W - PAD_X, y);
+        ctx.stroke();
+
+        // 3. 明细表表头
+        y += 22;
+        ctx.fillStyle = ACCENT;
+        ctx.fillRect(PAD_X, y, CONTENT_W, tableHeaderH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px ' + FONT;
+        ctx.textBaseline = 'middle';
+        var curX = PAD_X;
+        cols.forEach(function (col) {
+          if (col.align === 'center') {
+            ctx.textAlign = 'center';
+            ctx.fillText(col.label, curX + col.width / 2, y + tableHeaderH / 2);
+          } else if (col.align === 'right') {
+            ctx.textAlign = 'right';
+            ctx.fillText(col.label, curX + col.width - 14, y + tableHeaderH / 2);
+          } else {
+            ctx.textAlign = 'left';
+            ctx.fillText(col.label, curX + 14, y + tableHeaderH / 2);
+          }
+          curX += col.width;
+        });
+
+        y += tableHeaderH;
+
+        // 4. 明细表行
+        ctx.font = '20px ' + FONT;
+        rowLayouts.forEach(function (rl, rIdx) {
+          if (rl.empty) {
+            ctx.strokeStyle = '#d1d5db';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(PAD_X, y, CONTENT_W, rl.height);
+            ctx.fillStyle = '#9ca3af';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('暂无明细项目', PAD_X + CONTENT_W / 2, y + rl.height / 2);
+            y += rl.height;
+            return;
+          }
+
+          if (rIdx % 2 === 1) {
+            ctx.fillStyle = '#f9fafb';
+            ctx.fillRect(PAD_X, y, CONTENT_W, rl.height);
+          }
+
+          // 单元格边框
+          ctx.strokeStyle = '#d1d5db';
+          ctx.lineWidth = 1.2;
+          var cx = PAD_X;
+          cols.forEach(function (col) {
+            ctx.strokeRect(cx, y, col.width, rl.height);
+            cx += col.width;
+          });
+
+          // 文本
+          ctx.fillStyle = '#111111';
+          ctx.textBaseline = 'middle';
+          var midY = y + rl.height / 2;
+
+          cx = PAD_X;
+          // 序号
+          ctx.textAlign = 'center';
+          ctx.fillText(rl.idx, cx + cols[0].width / 2, midY);
+          cx += cols[0].width;
+
+          // 项目名称（多行垂直居中）
+          ctx.textAlign = 'left';
+          var nameStartY = y + (rl.height - rl.nameLines.length * 28) / 2 + 14;
+          rl.nameLines.forEach(function (line, li) {
+            ctx.fillText(line, cx + 12, nameStartY + li * 28);
+          });
+          cx += cols[1].width;
+
+          // 规格
+          var specStartY = y + (rl.height - rl.specLines.length * 28) / 2 + 14;
+          rl.specLines.forEach(function (line, li) {
+            ctx.fillText(line, cx + 12, specStartY + li * 28);
+          });
+          cx += cols[2].width;
+
+          // 数量
+          ctx.textAlign = 'right';
+          ctx.fillText(rl.qty, cx + cols[3].width - 14, midY);
+          cx += cols[3].width;
+
+          // 单价
+          ctx.fillText(rl.price, cx + cols[4].width - 14, midY);
+          cx += cols[4].width;
+
+          // 金额
+          ctx.fillText(rl.amt, cx + cols[5].width - 14, midY);
+
+          y += rl.height;
+        });
+
+        // 5. 汇总与中文大写区域
+        y += 28;
+        var leftBoxW = CONTENT_W - 410;
+        var rightBoxX = PAD_X + leftBoxW + 34;
+        var rightBoxW = CONTENT_W - leftBoxW - 34;
+
+        // 左侧大写框
+        ctx.fillStyle = '#f9fafb';
+        ctx.fillRect(PAD_X, y, leftBoxW, 178);
+        ctx.strokeStyle = '#d1d5db';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(PAD_X, y, leftBoxW, 178);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '18px ' + FONT;
+        ctx.fillText(tpl.uppercaseLabel, PAD_X + 18, y + 16);
+
+        ctx.fillStyle = '#111111';
+        ctx.font = 'bold 24px ' + FONT;
+        var upperLines = wrapCanvasText(ctx, totals.uppercase, leftBoxW - 36);
+        upperLines.forEach(function (line, i) {
+          ctx.fillText(line, PAD_X + 18, y + 48 + i * 32);
+        });
+
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '17px ' + FONT;
+        var remarkLines = wrapCanvasText(ctx, tpl.remark, leftBoxW - 36);
+        var remarkY = y + 48 + Math.max(1, upperLines.length) * 32 + 12;
+        remarkLines.forEach(function (line, i) {
+          ctx.fillText(line, PAD_X + 18, remarkY + i * 24);
+        });
+
+        // 右侧金额明细表
+        var sumRows = [
+          { label: '合计金额', val: '¥' + formatMoney(totals.subtotal), final: false },
+          { label: '折扣优惠', val: '-¥' + formatMoney(totals.discount), final: false },
+          { label: tpl.pvDepositLabel, val: (state.doc.template === 'receipt' ? '¥' : '-¥') + formatMoney(totals.deposit), final: false },
+          { label: tpl.payableLabel, val: '¥' + formatMoney(totals.payable), final: true }
+        ];
+
+        var sy = y;
+        sumRows.forEach(function (sr) {
+          var rh = sr.final ? 52 : 42;
+          if (sr.final) {
+            ctx.strokeStyle = ACCENT;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(rightBoxX, sy);
+            ctx.lineTo(rightBoxX + rightBoxW, sy);
+            ctx.moveTo(rightBoxX, sy + rh);
+            ctx.lineTo(rightBoxX + rightBoxW, sy + rh);
+            ctx.stroke();
+
+            ctx.fillStyle = ACCENT;
+            ctx.font = 'bold 23px ' + FONT;
+          } else {
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(rightBoxX, sy + rh);
+            ctx.lineTo(rightBoxX + rightBoxW, sy + rh);
+            ctx.stroke();
+
+            ctx.fillStyle = '#111111';
+            ctx.font = '20px ' + FONT;
+          }
+
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText(sr.label, rightBoxX + 8, sy + rh / 2);
+
+          ctx.textAlign = 'right';
+          ctx.font = sr.final ? ('bold 23px ' + FONT) : ('bold 20px ' + FONT);
+          ctx.fillText(sr.val, rightBoxX + rightBoxW - 8, sy + rh / 2);
+
+          sy += rh;
+        });
+
+        // 6. 底部签字与页脚（贴底）
+        var footerTop = H - PAD_BOTTOM - 115;
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, footerTop);
+        ctx.lineTo(W - PAD_X, footerTop);
+        ctx.stroke();
+
+        var sigY = footerTop + 44;
+        var halfW = (CONTENT_W - 60) / 2;
+
+        ctx.fillStyle = '#374151';
+        ctx.font = 'bold 20px ' + FONT;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+
+        // 左侧签字
+        ctx.fillText(tpl.sigLeft, PAD_X, sigY);
+        var leftLblW = ctx.measureText(tpl.sigLeft).width;
+        ctx.strokeStyle = '#6b7280';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X + leftLblW + 8, sigY + 4);
+        ctx.lineTo(PAD_X + halfW, sigY + 4);
+        ctx.stroke();
+
+        // 右侧签字
+        var rightSigX = PAD_X + halfW + 60;
+        ctx.fillText(tpl.sigRight, rightSigX, sigY);
+        var rightLblW = ctx.measureText(tpl.sigRight).width;
+        ctx.beginPath();
+        ctx.moveTo(rightSigX + rightLblW + 8, sigY + 4);
+        ctx.lineTo(W - PAD_X, sigY + 4);
+        ctx.stroke();
+
+        // 页脚虚线与非税务发票声明
+        var footLineY = H - PAD_BOTTOM - 34;
+        ctx.strokeStyle = '#d1d5db';
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, footLineY);
+        ctx.lineTo(W - PAD_X, footLineY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '17px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('本单据为商业报价单/收据/送货单，非税务发票。', W / 2, footLineY + 12);
+
+        // 触发 PNG 下载
+        var safeShop = (state.merchant.name.trim() || '小店').replace(/[\\/:*?"<>|]/g, '_');
+        var fileName = safeShop + '-' + tpl.title + '-' + (state.doc.date || getTodayStr()) + '.png';
+
+        var link = document.createElement('a');
+        link.download = fileName;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('已生成并下载 PNG：' + fileName);
+      }
+
+      // 事件绑定
+      el.merchantName.addEventListener('input', function () {
+        state.merchant.name = el.merchantName.value;
+        saveMerchant();
+        renderPreviewAndSummary();
+      });
+
+      el.merchantPhone.addEventListener('input', function () {
+        state.merchant.phone = el.merchantPhone.value;
+        saveMerchant();
+        renderPreviewAndSummary();
+      });
+
+      el.merchantAddress.addEventListener('input', function () {
+        state.merchant.address = el.merchantAddress.value;
+        saveMerchant();
+        renderPreviewAndSummary();
+      });
+
+      el.customerName.addEventListener('input', function () {
+        state.doc.customerName = el.customerName.value;
+        saveDoc();
+        renderPreviewAndSummary();
+      });
+
+      el.customerPhone.addEventListener('input', function () {
+        state.doc.customerPhone = el.customerPhone.value;
+        saveDoc();
+        renderPreviewAndSummary();
+      });
+
+      el.docDate.addEventListener('input', function () {
+        state.doc.date = el.docDate.value;
+        saveDoc();
+        renderPreviewAndSummary();
+      });
+
+      el.discountInput.addEventListener('input', function () {
+        state.doc.discount = el.discountInput.value === '' ? '' : Number(el.discountInput.value);
+        saveDoc();
+        renderPreviewAndSummary();
+      });
+
+      el.depositInput.addEventListener('input', function () {
+        state.doc.deposit = el.depositInput.value === '' ? '' : Number(el.depositInput.value);
+        saveDoc();
+        renderPreviewAndSummary();
+      });
+
+      el.btnAddRow.addEventListener('click', function () {
+        state.doc.items.push({ name: '', spec: '', qty: 1, price: '' });
+        saveDoc();
+        renderItemsEditor();
+        renderPreviewAndSummary();
+        // 自动聚焦新增行的项目名称
+        var rows = el.itemsEditorList.querySelectorAll('.item-row');
+        if (rows.length > 0) {
+          var firstInput = rows[rows.length - 1].querySelector('input');
+          if (firstInput) firstInput.focus();
+        }
+      });
+
+      el.templateBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var nextTpl = btn.dataset.template;
+          if (!TEMPLATES[nextTpl]) return;
+          state.doc.template = nextTpl;
+          saveDoc();
+          renderTemplateButtons();
+          renderPreviewAndSummary();
+        });
+      });
+
+      el.btnDownloadPng.addEventListener('click', function () {
+        exportToPng();
+      });
+
+      el.btnPrint.addEventListener('click', function () {
+        window.print();
+      });
+
+      el.btnClear.addEventListener('click', function () {
+        var ok = window.confirm('确定要清空当前客户信息、项目明细以及折扣定金吗？（商家信息将保留，方便继续开单）');
+        if (!ok) return;
+        state.doc.customerName = '';
+        state.doc.customerPhone = '';
+        state.doc.date = getTodayStr();
+        state.doc.discount = '';
+        state.doc.deposit = '';
+        state.doc.items = [{ name: '', spec: '', qty: 1, price: '' }];
+        saveDoc();
+        syncInputsFromState();
+        renderItemsEditor();
+        renderPreviewAndSummary();
+        showToast('已清空单据内容');
+      });
+
+      el.btnResetDemo.addEventListener('click', function () {
+        var ok = window.confirm('确定恢复“阿强手机维修”10 条演示数据吗？当前单据内容将被替换。');
+        if (!ok) return;
+        state.merchant = createDemoMerchant();
+        state.doc = createDemoDoc();
+        saveMerchant();
+        saveDoc();
+        syncInputsFromState();
+        renderTemplateButtons();
+        renderItemsEditor();
+        renderPreviewAndSummary();
+        showToast('已恢复演示数据');
+      });
+
+      // 首次渲染
+      syncInputsFromState();
+      renderTemplateButtons();
+      renderItemsEditor();
+      renderPreviewAndSummary();
+    })();
+  </script>
+</body>
+</html>

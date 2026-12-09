@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 店铺起名工具</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-family='sans-serif' font-weight='700' fill='%23FFFFFF'%3E%E5%90%8D%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ai: #0f766e;
+      --ai-hover: #0d5e58;
+      --ai-soft: #f0fdfa;
+      --fav: #d97706;
+      --fav-soft: #fffbeb;
+      --fav-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand-title-wrap {
+      min-width: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .btn-demo {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid #bfdbfe;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn-demo:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+
+    .btn-demo:active {
+      transform: scale(0.98);
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .select, .input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .select:focus, .input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Style multi-select chips */
+    .style-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .style-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .style-chip input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .style-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .style-chip.is-selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+
+    /* API Key Panel */
+    .api-panel {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .api-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .api-input-wrap .input {
+      padding-right: 44px;
+    }
+
+    .btn-icon {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon:hover {
+      background: #eef2f7;
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      background: #f3f4f6;
+      color: var(--text);
+    }
+
+    .api-note {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Action Channels */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .channel-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-primary, .btn-ai {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-ai {
+      background: var(--ai);
+      color: #ffffff;
+    }
+
+    .btn-ai:hover:not(:disabled) {
+      background: var(--ai-hover);
+    }
+
+    .btn-ai:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn-ai:disabled {
+      background: #d1d5db;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+
+    .channel-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .channel-tip.is-locked {
+      color: #6b7280;
+      font-weight: 500;
+    }
+
+    /* Status / Alert */
+    .status-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .status-banner.is-visible {
+      display: block;
+    }
+
+    .status-banner.is-error {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .status-banner.is-info {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    /* Results Grid */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .name-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .name-card:hover {
+      background: var(--surface);
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-md);
+    }
+
+    .name-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .name-text {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.01em;
+      word-break: break-word;
+    }
+
+    .name-index {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .name-meaning {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .name-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-card {
+      flex: 1;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-card:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-card.is-copied {
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+
+    .btn-card.is-favorited {
+      border-color: var(--fav-border);
+      background: var(--fav-soft);
+      color: var(--fav);
+    }
+
+    .btn-card.is-favorited:hover {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #b45309;
+    }
+
+    .btn-card.is-remove:hover {
+      border-color: #fca5a5;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .empty-state strong {
+      color: var(--text-secondary);
+    }
+
+    /* Favorites list */
+    .fav-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--fav-soft);
+      border: 1px solid var(--fav-border);
+      color: var(--fav);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .fav-meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .mini-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .mini-tag.is-ai {
+      background: var(--ai-soft);
+      color: var(--ai);
+    }
+
+    .btn-text-danger {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .btn-text-danger:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: #111827;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* Mobile <= 640px (including 375px) */
+    @media (max-width: 640px) {
+      .container {
+        padding: 16px 12px 48px;
+      }
+
+      .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        font-size: 23px;
+      }
+
+      .btn-demo {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      .card {
+        padding: 16px;
+        border-radius: 14px;
+        margin-bottom: 14px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .api-row {
+        flex-wrap: wrap;
+      }
+
+      .api-input-wrap {
+        width: 100%;
+        flex: 1 1 100%;
+      }
+
+      .btn-ghost {
+        width: 100%;
+        height: 40px;
+      }
+
+      .actions-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .name-card {
+        padding: 14px;
+      }
+
+      .name-text {
+        font-size: 19px;
+      }
+
+      .style-chip {
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand-title-wrap">
+        <div class="badge">纯本地单文件 · 专注品牌起名</div>
+        <h1>AI 店铺起名工具</h1>
+        <p class="subtitle">选好行业与风格，支持免费词库即时生成，也支持填入自己的 DeepSeek Key 获取 AI 创意品牌名。</p>
+      </div>
+      <button type="button" id="demoBtn" class="btn-demo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        一键示例（奶茶 + 现代）
+      </button>
+    </header>
+
+    <main>
+      <!-- 输入与通道区 -->
+      <section class="card" aria-label="起名设置">
+        <div class="section-head">
+          <h2 class="section-title">1. 设置品牌方向</h2>
+          <span class="section-meta">仅生成店铺品牌名</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-label" for="industrySelect">
+              <span>所属行业</span>
+            </label>
+            <select id="industrySelect" class="select">
+              <option value="奶茶">奶茶</option>
+              <option value="咖啡">咖啡</option>
+              <option value="美甲">美甲</option>
+              <option value="服装">服装</option>
+              <option value="宠物">宠物</option>
+              <option value="健身">健身</option>
+              <option value="花店">花店</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="keywordInput">
+              <span>关键词</span>
+              <span class="field-hint">可选，填了会往名字里靠</span>
+            </label>
+            <input
+              id="keywordInput"
+              class="input"
+              type="text"
+              maxlength="30"
+              placeholder="例如：青提、山野、云朵、橘猫（多个词可用空格隔开）"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>品牌风格</span>
+            <span class="field-hint">可多选</span>
+          </div>
+          <div id="styleGroup" class="style-group" role="group" aria-label="风格多选">
+            <label class="style-chip is-selected">
+              <input type="checkbox" name="style" value="现代" checked>
+              <span>现代</span>
+            </label>
+            <label class="style-chip">
+              <input type="checkbox" name="style" value="古风">
+              <span>古风</span>
+            </label>
+            <label class="style-chip">
+              <input type="checkbox" name="style" value="可爱">
+              <span>可爱</span>
+            </label>
+            <label class="style-chip">
+              <input type="checkbox" name="style" value="高级">
+              <span>高级</span>
+            </label>
+            <label class="style-chip">
+              <input type="checkbox" name="style" value="简约">
+              <span>简约</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- DeepSeek Key 设置 -->
+        <div class="api-panel">
+          <label class="field-label" for="apiKeyInput">
+            <span>DeepSeek API Key（用于 AI 通道）</span>
+            <span id="keyStatusText" class="field-hint">未填写</span>
+          </label>
+          <div class="api-row">
+            <div class="api-input-wrap">
+              <input
+                id="apiKeyInput"
+                class="input"
+                type="password"
+                placeholder="输入 sk-... 后即可解锁 AI 通道（模型：deepseek-flash）"
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <button type="button" id="toggleKeyBtn" class="btn-icon" aria-label="显示或隐藏 API Key" title="显示/隐藏 Key">
+                <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <button type="button" id="clearKeyBtn" class="btn-ghost">清除 Key</button>
+          </div>
+          <p class="api-note">
+            隐私说明：API Key 仅保存在你当前浏览器的 localStorage 中，调用时直接请求 api.deepseek.com，不经过任何第三方服务器。
+          </p>
+        </div>
+
+        <!-- 两个生成通道 -->
+        <div class="actions-grid">
+          <div class="channel-box">
+            <button type="button" id="freeGenBtn" class="btn-primary">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v18"></path>
+                <path d="M3 12h18"></path>
+              </svg>
+              免费通道生成 10 个名字
+            </button>
+            <div class="channel-tip">无需 Key · 内置词库本地即时组合</div>
+          </div>
+
+          <div class="channel-box">
+            <button type="button" id="aiGenBtn" class="btn-ai" disabled>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"></path>
+              </svg>
+              <span id="aiBtnLabel">AI 通道生成 10 个名字</span>
+            </button>
+            <div id="aiChannelTip" class="channel-tip is-locked">填 key 后可用</div>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- 生成结果区 -->
+      <section class="card" aria-label="生成结果">
+        <div class="section-head">
+          <h2 class="section-title">2. 生成结果</h2>
+          <span id="resultMeta" class="section-meta">尚未生成</span>
+        </div>
+        <div id="resultsContainer">
+          <div class="empty-state">
+            点击上方<strong>“免费通道生成 10 个名字”</strong>，或直接点右上角<strong>“一键示例”</strong>快速体验。
+          </div>
+        </div>
+      </section>
+
+      <!-- 收藏区 -->
+      <section class="card" aria-label="已收藏的名字">
+        <div class="section-head">
+          <h2 class="section-title">
+            3. 我的收藏
+            <span id="favCountBadge" class="fav-count">0</span>
+          </h2>
+          <button type="button" id="clearFavBtn" class="btn-text-danger" style="display: none;">清空收藏</button>
+        </div>
+        <div id="favoritesContainer">
+          <div class="empty-state">
+            暂无收藏。看到喜欢的品牌名，点击卡片下方的<strong>“收藏”</strong>即可保存在本机浏览器中。
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      AI 店铺起名工具 · 纯本地运行 · 收藏与 API Key 仅存放在当前浏览器本地
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY_API = 'ai_shop_namer_deepseek_key_v1';
+      var STORAGE_KEY_FAVS = 'ai_shop_namer_favorites_v1';
+      var DEEPSEEK_ENDPOINT = 'https://api.deepseek.com/chat/completions';
+      var DEEPSEEK_MODEL = 'deepseek-flash';
+
+      // Safe localStorage wrapper (prevents errors in strict privacy/file:// contexts)
+      var storage = {
+        get: function (key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (e) {
+            return null;
+          }
+        },
+        set: function (key, value) {
+          try {
+            window.localStorage.setItem(key, value);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
+        remove: function (key) {
+          try {
+            window.localStorage.removeItem(key);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+      };
+
+      // Built-in lexicon for free channel
+      var INDUSTRY_LEXICON = {
+        '奶茶': {
+          cores: ['茶', '茗', '奶', '乳', '泡', '露', '饮', '甘', '叶', '沁'],
+          nouns: ['茶室', '茶集', '茶语', '茶所', '茶局', '茶铺', '茶仓', '茶坊', '制茶', '饮室'],
+          imagery: ['青提', '白桃', '乌龙', '茉莉', '山岚', '清露', '云顶', '芝士', '鲜芽', '琥珀', '竹烟', '晚风'],
+          meaningHint: '自带茶饮鲜爽氛围与记忆点'
+        },
+        '咖啡': {
+          cores: ['咖', '啡', '豆', '烘', '萃', '醇', '醒', '焙', '香', '沫'],
+          nouns: ['咖啡', '烘豆所', '研咖室', '咖啡馆', '萃室', '焙坊', '咖局', '咖啡志', '豆仓', '角咖'],
+          imagery: ['深焙', '晨光', '北纬', '赤道', '黑金', '手冲', '微苦', '焦糖', '街角', '慢火', '雾蓝', '木质'],
+          meaningHint: '契合精品咖啡的烘焙质感与松弛感'
+        },
+        '美甲': {
+          cores: ['指', '甲', '釉', '光', '彩', '绘', '漾', '凝', '纤', '耀'],
+          nouns: ['美甲社', '指尖社', '甲艺室', '研甲所', '指绘馆', '釉色间', '美甲局', '纤指坊', '指尖志', '光影社'],
+          imagery: ['星屑', '月光', '猫眼', '琉璃', '蜜桃', '冰透', '极光', '缎光', '珍珠', '花瓣', '琥珀', '镜面'],
+          meaningHint: '突出指尖色彩美学与精致打理体验'
+        },
+        '服装': {
+          cores: ['衣', '裳', '织', '裁', '素', '廓', '棉', '锦', '衫', '帛'],
+          nouns: ['衣社', '裁坊', '衣橱', '服饰', '织所', '衣局', '制衣', '穿搭社', '衣集', '工坊'],
+          imagery: ['廓形', '亚麻', '日落', '风尚', '轻羽', '自在', '剪影', '留白', '经纬', '原生', '漫步', '浅灰'],
+          meaningHint: '传递穿搭态度与面料剪裁辨识度'
+        },
+        '宠物': {
+          cores: ['宠', '爪', '萌', '毛', '汪', '喵', '伴', '尾', '绒', '暖'],
+          nouns: ['宠物社', '毛孩屋', '宠伴馆', '爪爪社', '宠乐屋', '窝窝', '宠护所', '宠物集', '萌宠屋', '爱宠坊'],
+          imagery: ['肉垫', '尾巴', '毛球', '太阳', '呼噜', '小爪', '软绵', '奶酪', '饼干', '摇尾', '暖窝', '豆豆'],
+          meaningHint: '亲切温暖，容易拉近与宠主的距离'
+        },
+        '健身': {
+          cores: ['力', '燃', '动', '塑', '健', '跃', '核', '锋', '韧', '衡'],
+          nouns: ['健身社', '体能所', '燃脂馆', '塑形室', '训练营', '运动局', '力量坊', '体塑馆', '核心社', '健身仓'],
+          imagery: ['重力', '脉搏', '破界', '核心', '燃点', '节拍', '极速', '原力', '晨跑', '雕塑', '势能', '跃迁'],
+          meaningHint: '富有律动感与专业训练的能量氛围'
+        },
+        '花店': {
+          cores: ['花', '枝', '蕊', '瓣', '芳', '植', '蔓', '森', '露', '拾'],
+          nouns: ['花社', '花房', '花艺室', '花集', '花间', '植造所', '花铺', '花语馆', '鲜花局', '花枝所'],
+          imagery: ['野蔷薇', '向日', '铃兰', '雾森', '晨露', '初绽', '青苔', '花信', '四季', '风铃', '柔光', '山谷'],
+          meaningHint: '自然浪漫，呈现花植生命力与仪式感'
+        },
+        '其他': {
+          cores: ['物', '造', '集', '悦', '光', '境', '研', '选', '趣', '拾'],
+          nouns: ['好物社', '生活集', '研究所', '严选屋', '空间', '工坊', '小铺', '买手社', '生活馆', '优选所'],
+          imagery: ['微光', '自在', '日常', '拾光', '新鲜', '奇遇', '轻享', '灵感', '原点', '山海', '漫游', '知味'],
+          meaningHint: '通用耐看，适合多品类延展的品牌定位'
+        }
+      };
+
+      var STYLE_LEXICON = {
+        '现代': {
+          prefixes: ['轻', '新', '潮', '极', '锐', '悦', '零', '半', '微', '乐', '闪', '酷'],
+          words: ['态度', '主义', '引力', '节拍', '波长', '焦点', '瞬间', '维度', '灵感', '当下', '坐标', '实验室'],
+          suffixes: ['社', '所', '局', '集', '空间', '研习社', '研究所', '站点'],
+          tone: '干净利落、富有都市现代感'
+        },
+        '古风': {
+          prefixes: ['青', '墨', '云', '竹', '月', '松', '兰', '雪', '烟', '风', '溪', '清'],
+          words: ['归处', '清欢', '浮生', '长歌', '画堂', '竹影', '寒露', '南风', '疏影', '长安', '听雨', '寻芳'],
+          suffixes: ['轩', '居', '阁', '堂', '坊', '斋', '亭', '记'],
+          tone: '雅致东方意境，韵味悠长'
+        },
+        '可爱': {
+          prefixes: ['小', '软', '萌', '甜', '糯', '胖', '咩', '啵', '团', '乖', '暖', '吱'],
+          words: ['泡泡', '团子', '布丁', '糖豆', '麻薯', '云朵', '熊仔', '兔兔', '啾啾', '奶昔', '蜜罐', '可可'],
+          suffixes: ['屋', '窝', '铺', '酱', '星球', '乐园', '小站', '杂货铺'],
+          tone: '软萌亲和、容易让人会心一笑'
+        },
+        '高级': {
+          prefixes: ['臻', '曜', '序', '境', '颂', '赫', '御', '铂', '澜', '宸', '尚', '致'],
+          words: ['私享', '典藏', '美学', '格调', '奢选', '礼序', '雅集', '风华', '臻境', '云端', '光华', '甄选'],
+          suffixes: ['馆', '沙龙', '美学馆', '臻选', '会所', '私享家', '定制', '工坊'],
+          tone: '克制优雅，凸显轻奢质感与信任度'
+        },
+        '简约': {
+          prefixes: ['素', '白', '简', '初', '一', '留', '净', '本', '默', '浅', '原', '纯'],
+          words: ['留白', '本真', '如初', '日常', '一点', '刚好', '无界', '极简', '自在', '原初', '片刻', '纯粹'],
+          suffixes: ['舍', '间', '室', '点', '记', '铺', '物', '集'],
+          tone: '去繁就简，清晰直白且耐看'
+        }
+      };
+
+      // State
+      var state = {
+        results: [],
+        favorites: [],
+        isLoadingAI: false,
+        lastChannel: ''
+      };
+
+      // DOM elements
+      var industrySelect = document.getElementById('industrySelect');
+      var keywordInput = document.getElementById('keywordInput');
+      var styleGroup = document.getElementById('styleGroup');
+      var apiKeyInput = document.getElementById('apiKeyInput');
+      var toggleKeyBtn = document.getElementById('toggleKeyBtn');
+      var clearKeyBtn = document.getElementById('clearKeyBtn');
+      var keyStatusText = document.getElementById('keyStatusText');
+      var freeGenBtn = document.getElementById('freeGenBtn');
+      var aiGenBtn = document.getElementById('aiGenBtn');
+      var aiBtnLabel = document.getElementById('aiBtnLabel');
+      var aiChannelTip = document.getElementById('aiChannelTip');
+      var demoBtn = document.getElementById('demoBtn');
+      var statusBanner = document.getElementById('statusBanner');
+      var resultMeta = document.getElementById('resultMeta');
+      var resultsContainer = document.getElementById('resultsContainer');
+      var favoritesContainer = document.getElementById('favoritesContainer');
+      var favCountBadge = document.getElementById('favCountBadge');
+      var clearFavBtn = document.getElementById('clearFavBtn');
+      var toastEl = document.getElementById('toast');
+
+      var toastTimer = null;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('is-show');
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('is-show');
+        }, 2000);
+      }
+
+      function showBanner(type, message) {
+        if (!message) {
+          statusBanner.className = 'status-banner';
+          statusBanner.textContent = '';
+          return;
+        }
+        statusBanner.className = 'status-banner is-visible ' + (type === 'error' ? 'is-error' : 'is-info');
+        statusBanner.textContent = message;
+      }
+
+      function getSelectedStyles() {
+        var checked = styleGroup.querySelectorAll('input[name="style"]:checked');
+        var list = [];
+        for (var i = 0; i < checked.length; i++) {
+          list.push(checked[i].value);
+        }
+        return list;
+      }
+
+      function syncStyleChipClasses() {
+        var chips = styleGroup.querySelectorAll('.style-chip');
+        for (var i = 0; i < chips.length; i++) {
+          var cb = chips[i].querySelector('input[type="checkbox"]');
+          if (cb && cb.checked) {
+            chips[i].classList.add('is-selected');
+          } else {
+            chips[i].classList.remove('is-selected');
+          }
+        }
+      }
+
+      function setSelectedStyles(styles) {
+        var inputs = styleGroup.querySelectorAll('input[name="style"]');
+        for (var i = 0; i < inputs.length; i++) {
+          inputs[i].checked = styles.indexOf(inputs[i].value) !== -1;
+        }
+        syncStyleChipClasses();
+      }
+
+      function updateAIButtonState() {
+        var key = apiKeyInput.value.trim();
+        var hasKey = key.length > 0;
+        keyStatusText.textContent = hasKey ? '已保存在本地浏览器' : '未填写';
+        if (state.isLoadingAI) {
+          aiGenBtn.disabled = true;
+          aiChannelTip.textContent = '正在请求 api.deepseek.com（deepseek-flash）...';
+          aiChannelTip.classList.remove('is-locked');
+          return;
+        }
+        aiGenBtn.disabled = !hasKey;
+        if (hasKey) {
+          aiChannelTip.textContent = '已就绪 · 调用 deepseek-flash 生成 10 个带含义品牌名';
+          aiChannelTip.classList.remove('is-locked');
+        } else {
+          aiChannelTip.textContent = '填 key 后可用';
+          aiChannelTip.classList.add('is-locked');
+        }
+      }
+
+      // Utility helpers
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function parseKeywords(raw) {
+        if (!raw) return [];
+        return raw
+          .split(/[\s,，、/|;；]+/)
+          .map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length > 0; })
+          .slice(0, 4);
+      }
+
+      function shortenKeyword(kw) {
+        if (kw.length <= 3) return kw;
+        return kw.slice(0, 2);
+      }
+
+      function buildFreeNames(industry, styles, rawKeyword) {
+        var ind = INDUSTRY_LEXICON[industry] || INDUSTRY_LEXICON['其他'];
+        var activeStyles = styles.length > 0 ? styles : ['现代'];
+        var keywords = parseKeywords(rawKeyword);
+        var seen = {};
+        var list = [];
+        var attempts = 0;
+        var maxAttempts = 400;
+
+        while (list.length < 10 && attempts < maxAttempts) {
+          attempts++;
+          var styleName = activeStyles[attempts % activeStyles.length];
+          var st = STYLE_LEXICON[styleName] || STYLE_LEXICON['现代'];
+          var candidate = '';
+          var meaning = '';
+          var useKeyword = keywords.length > 0 && (list.length < 7 || Math.random() < 0.75);
+          var kw = useKeyword ? keywords[list.length % keywords.length] : '';
+          var shortKw = kw ? shortenKeyword(kw) : '';
+          var pattern = attempts % 6;
+
+          if (useKeyword) {
+            if (pattern === 0) {
+              candidate = shortKw + pickRandom(ind.nouns);
+              meaning = '围绕“' + kw + '”融入' + industry + '属性，' + st.tone + '。';
+            } else if (pattern === 1) {
+              candidate = pickRandom(st.prefixes) + shortKw + pickRandom(ind.cores);
+              meaning = '以“' + kw + '”为核心意象，结合' + styleName + '调性，' + ind.meaningHint + '。';
+            } else if (pattern === 2) {
+              candidate = shortKw + pickRandom(st.suffixes);
+              meaning = '简短好记，直扣“' + kw + '”主题，整体呈现' + st.tone + '。';
+            } else if (pattern === 3) {
+              candidate = pickRandom(ind.imagery).slice(0, 2) + shortKw;
+              meaning = '将行业意象与“' + kw + '”自然拼接，强化' + styleName + '品牌辨识度。';
+            } else if (pattern === 4) {
+              candidate = shortKw + '·' + pickRandom(st.words);
+              meaning = '用“' + kw + '”定调，搭配' + styleName + '氛围词，' + ind.meaningHint + '。';
+            } else {
+              candidate = pickRandom(st.prefixes) + shortKw + pickRandom(st.suffixes);
+              meaning = '突出“' + kw + '”记忆点，兼具' + styleName + '风格与' + industry + '亲和力。';
+            }
+          } else {
+            if (pattern === 0) {
+              candidate = pickRandom(st.prefixes) + pickRandom(ind.imagery);
+              meaning = '融合' + styleName + '气质与' + industry + '画面感，' + st.tone + '。';
+            } else if (pattern === 1) {
+              candidate = pickRandom(ind.imagery) + pickRandom(st.suffixes);
+              meaning = '以经典意象搭配' + styleName + '尾字，' + ind.meaningHint + '。';
+            } else if (pattern === 2) {
+              candidate = pickRandom(st.words) + pickRandom(ind.cores);
+              meaning = '借用' + styleName + '核心词汇点明' + industry + '品类，易读易传播。';
+            } else if (pattern === 3) {
+              candidate = pickRandom(st.prefixes) + pickRandom(ind.nouns);
+              meaning = '结构简洁直白，既有' + industry + '明确指向，又具' + st.tone + '。';
+            } else if (pattern === 4) {
+              candidate = pickRandom(st.prefixes) + pickRandom(ind.cores) + pickRandom(st.suffixes);
+              meaning = '三字节奏朗朗上口，平衡了' + styleName + '格调与门店识别度。';
+            } else {
+              candidate = pickRandom(st.words) + '·' + pickRandom(ind.nouns);
+              meaning = '品牌名层次清晰，' + st.tone + '，适合线下门头与线上包装。';
+            }
+          }
+
+          candidate = candidate.replace(/\s+/g, '');
+          if (candidate.length >= 2 && candidate.length <= 10 && !seen[candidate]) {
+            seen[candidate] = true;
+            list.push({
+              name: candidate,
+              meaning: meaning,
+              industry: industry,
+              styles: activeStyles.slice(),
+              channel: '免费词库'
+            });
+          }
+        }
+
+        // Guaranteed fallback to always return 10 unique names
+        var fallbackIdx = 1;
+        while (list.length < 10) {
+          var fbName = (keywords[0] ? shortenKeyword(keywords[0]) : industry) + '拾光' + fallbackIdx;
+          fallbackIdx++;
+          if (!seen[fbName]) {
+            seen[fbName] = true;
+            list.push({
+              name: fbName,
+              meaning: '简洁耐看的' + industry + '品牌名，便于线下招牌与口碑传播。',
+              industry: industry,
+              styles: activeStyles.slice(),
+              channel: '免费词库'
+            });
+          }
+        }
+
+        return list;
+      }
+
+      // Clipboard helper with file:// safe fallback
+      function copyText(text) {
+        return new Promise(function (resolve) {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(function () {
+              resolve(true);
+            }).catch(function () {
+              resolve(fallbackCopy(text));
+            });
+          } else {
+            resolve(fallbackCopy(text));
+          }
+        });
+      }
+
+      function fallbackCopy(text) {
+        try {
+          var textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-9999px';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, text.length);
+          var ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          return !!ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Favorites management
+      function loadFavorites() {
+        var raw = storage.get(STORAGE_KEY_FAVS);
+        if (!raw) return [];
+        try {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.filter(function (item) {
+              return item && typeof item.name === 'string' && item.name.trim().length > 0;
+            });
+          }
+        } catch (e) {
+          return [];
+        }
+        return [];
+      }
+
+      function saveFavorites() {
+        storage.set(STORAGE_KEY_FAVS, JSON.stringify(state.favorites));
+      }
+
+      function isFavorited(name) {
+        for (var i = 0; i < state.favorites.length; i++) {
+          if (state.favorites[i].name === name) return true;
+        }
+        return false;
+      }
+
+      function toggleFavorite(item) {
+        var idx = -1;
+        for (var i = 0; i < state.favorites.length; i++) {
+          if (state.favorites[i].name === item.name) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx !== -1) {
+          state.favorites.splice(idx, 1);
+          saveFavorites();
+          showToast('已取消收藏「' + item.name + '」');
+        } else {
+          state.favorites.unshift({
+            name: item.name,
+            meaning: item.meaning || '',
+            industry: item.industry || industrySelect.value,
+            styles: Array.isArray(item.styles) ? item.styles : [],
+            channel: item.channel || '免费词库'
+          });
+          saveFavorites();
+          showToast('已收藏「' + item.name + '」');
+        }
+        renderResults();
+        renderFavorites();
+      }
+
+      // Rendering helpers (DOM API only, avoids XSS)
+      function createSvg(type) {
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '14');
+        svg.setAttribute('height', '14');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', type === 'star-filled' ? 'currentColor' : 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+
+        if (type === 'copy') {
+          var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', '9');
+          rect.setAttribute('y', '9');
+          rect.setAttribute('width', '13');
+          rect.setAttribute('height', '13');
+          rect.setAttribute('rx', '2');
+          var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
+          svg.appendChild(rect);
+          svg.appendChild(path);
+        } else if (type === 'star' || type === 'star-filled') {
+          var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          poly.setAttribute('points', '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2');
+          svg.appendChild(poly);
+        } else if (type === 'trash') {
+          var p1 = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          p1.setAttribute('points', '3 6 5 6 21 6');
+          var p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p2.setAttribute('d', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6');
+          svg.appendChild(p1);
+          svg.appendChild(p2);
+        }
+        return svg;
+      }
+
+      function renderResults() {
+        resultsContainer.innerHTML = '';
+        if (!state.results.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = '点击上方<strong>“免费通道生成 10 个名字”</strong>，或直接点右上角<strong>“一键示例”</strong>快速体验。';
+          resultsContainer.appendChild(empty);
+          resultMeta.textContent = '尚未生成';
+          return;
+        }
+
+        resultMeta.textContent = state.lastChannel + ' · 共 ' + state.results.length + ' 个品牌名';
+        var grid = document.createElement('div');
+        grid.className = 'results-grid';
+
+        state.results.forEach(function (item, index) {
+          var card = document.createElement('article');
+          card.className = 'name-card';
+
+          var body = document.createElement('div');
+
+          var top = document.createElement('div');
+          top.className = 'name-top';
+
+          var nameEl = document.createElement('h3');
+          nameEl.className = 'name-text';
+          nameEl.textContent = item.name;
+
+          var idxEl = document.createElement('span');
+          idxEl.className = 'name-index';
+          idxEl.textContent = '#' + (index + 1);
+
+          top.appendChild(nameEl);
+          top.appendChild(idxEl);
+          body.appendChild(top);
+
+          if (item.meaning) {
+            var meaningEl = document.createElement('p');
+            meaningEl.className = 'name-meaning';
+            meaningEl.textContent = item.meaning;
+            body.appendChild(meaningEl);
+          }
+
+          var actions = document.createElement('div');
+          actions.className = 'name-actions';
+
+          var copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn-card';
+          copyBtn.appendChild(createSvg('copy'));
+          var copyTextSpan = document.createElement('span');
+          copyTextSpan.textContent = '复制';
+          copyBtn.appendChild(copyTextSpan);
+          copyBtn.addEventListener('click', function () {
+            copyText(item.name).then(function (ok) {
+              if (ok) {
+                copyBtn.classList.add('is-copied');
+                copyTextSpan.textContent = '已复制';
+                showToast('已复制「' + item.name + '」');
+                setTimeout(function () {
+                  copyBtn.classList.remove('is-copied');
+                  copyTextSpan.textContent = '复制';
+                }, 1400);
+              } else {
+                showToast('复制失败，请手动选中复制');
+              }
+            });
+          });
+
+          var favBtn = document.createElement('button');
+          favBtn.type = 'button';
+          var favored = isFavorited(item.name);
+          favBtn.className = 'btn-card' + (favored ? ' is-favorited' : '');
+          favBtn.appendChild(createSvg(favored ? 'star-filled' : 'star'));
+          var favTextSpan = document.createElement('span');
+          favTextSpan.textContent = favored ? '已收藏' : '收藏';
+          favBtn.appendChild(favTextSpan);
+          favBtn.addEventListener('click', function () {
+            toggleFavorite(item);
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(favBtn);
+
+          card.appendChild(body);
+          card.appendChild(actions);
+          grid.appendChild(card);
+        });
+
+        resultsContainer.appendChild(grid);
+      }
+
+      function renderFavorites() {
+        favoritesContainer.innerHTML = '';
+        favCountBadge.textContent = String(state.favorites.length);
+        clearFavBtn.style.display = state.favorites.length > 0 ? 'inline-block' : 'none';
+
+        if (!state.favorites.length) {
+          var empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = '暂无收藏。看到喜欢的品牌名，点击卡片下方的<strong>“收藏”</strong>即可保存在本机浏览器中。';
+          favoritesContainer.appendChild(empty);
+          return;
+        }
+
+        var grid = document.createElement('div');
+        grid.className = 'results-grid';
+
+        state.favorites.forEach(function (item) {
+          var card = document.createElement('article');
+          card.className = 'name-card';
+
+          var body = document.createElement('div');
+
+          var top = document.createElement('div');
+          top.className = 'name-top';
+
+          var nameEl = document.createElement('h3');
+          nameEl.className = 'name-text';
+          nameEl.textContent = item.name;
+          top.appendChild(nameEl);
+          body.appendChild(top);
+
+          if (item.meaning) {
+            var meaningEl = document.createElement('p');
+            meaningEl.className = 'name-meaning';
+            meaningEl.textContent = item.meaning;
+            body.appendChild(meaningEl);
+          }
+
+          var tagsWrap = document.createElement('div');
+          tagsWrap.className = 'fav-meta-tags';
+
+          if (item.industry) {
+            var tInd = document.createElement('span');
+            tInd.className = 'mini-tag';
+            tInd.textContent = item.industry;
+            tagsWrap.appendChild(tInd);
+          }
+          if (item.styles && item.styles.length) {
+            var tSty = document.createElement('span');
+            tSty.className = 'mini-tag';
+            tSty.textContent = item.styles.join(' / ');
+            tagsWrap.appendChild(tSty);
+          }
+          if (item.channel) {
+            var tCh = document.createElement('span');
+            tCh.className = 'mini-tag' + (item.channel === 'AI 通道' ? ' is-ai' : '');
+            tCh.textContent = item.channel;
+            tagsWrap.appendChild(tCh);
+          }
+          body.appendChild(tagsWrap);
+
+          var actions = document.createElement('div');
+          actions.className = 'name-actions';
+
+          var copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn-card';
+          copyBtn.appendChild(createSvg('copy'));
+          var copyTextSpan = document.createElement('span');
+          copyTextSpan.textContent = '复制';
+          copyBtn.appendChild(copyTextSpan);
+          copyBtn.addEventListener('click', function () {
+            copyText(item.name).then(function (ok) {
+              if (ok) {
+                copyBtn.classList.add('is-copied');
+                copyTextSpan.textContent = '已复制';
+                showToast('已复制「' + item.name + '」');
+                setTimeout(function () {
+                  copyBtn.classList.remove('is-copied');
+                  copyTextSpan.textContent = '复制';
+                }, 1400);
+              }
+            });
+          });
+
+          var removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'btn-card is-remove';
+          removeBtn.appendChild(createSvg('trash'));
+          var rmSpan = document.createElement('span');
+          rmSpan.textContent = '取消收藏';
+          removeBtn.appendChild(rmSpan);
+          removeBtn.addEventListener('click', function () {
+            toggleFavorite(item);
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(removeBtn);
+
+          card.appendChild(body);
+          card.appendChild(actions);
+          grid.appendChild(card);
+        });
+
+        favoritesContainer.appendChild(grid);
+      }
+
+      // Free channel generation
+      function handleFreeGenerate(fromDemo) {
+        showBanner('', '');
+        var industry = industrySelect.value;
+        var styles = getSelectedStyles();
+        var keyword = keywordInput.value.trim();
+
+        state.results = buildFreeNames(industry, styles, keyword);
+        state.lastChannel = '免费词库（' + industry + ' · ' + (styles.length ? styles.join(' / ') : '默认现代') + '）';
+        renderResults();
+
+        if (fromDemo) {
+          showToast('已填充示例「奶茶 + 现代」并生成 10 个名字');
+        } else {
+          showToast('已用免费词库生成 10 个品牌名');
+        }
+      }
+
+      // Parse AI JSON response robustly
+      function parseAINames(content, industry, styles) {
+        var cleaned = String(content || '').trim();
+        var jsonMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (jsonMatch && jsonMatch[1]) {
+          cleaned = jsonMatch[1].trim();
+        }
+
+        var arrStart = cleaned.indexOf('[');
+        var arrEnd = cleaned.lastIndexOf(']');
+        if (arrStart !== -1 && arrEnd > arrStart) {
+          var slice = cleaned.slice(arrStart, arrEnd + 1);
+          try {
+            var parsed = JSON.parse(slice);
+            if (Array.isArray(parsed)) {
+              var valid = [];
+              for (var i = 0; i < parsed.length; i++) {
+                var row = parsed[i];
+                if (row && typeof row.name === 'string' && row.name.trim()) {
+                  valid.push({
+                    name: row.name.trim(),
+                    meaning: typeof row.meaning === 'string' ? row.meaning.trim() : '简洁易记的店铺品牌名。',
+                    industry: industry,
+                    styles: styles.slice(),
+                    channel: 'AI 通道'
+                  });
+                }
+              }
+              if (valid.length > 0) {
+                return valid.slice(0, 10);
+              }
+            }
+          } catch (e) {
+            // Fall through to line parser
+          }
+        }
+
+        // Fallback line-based parser
+        var lines = cleaned.split(/\r?\n/);
+        var fallbackList = [];
+        for (var j = 0; j < lines.length; j++) {
+          var line = lines[j].trim().replace(/^\d+[\.、\)\s]+/, '');
+          if (!line) continue;
+          var parts = line.split(/[：:\-—|｜]/);
+          var n = (parts[0] || '').replace(/[「」《》""''【】*]/g, '').trim();
+          var m = parts.slice(1).join('：').trim();
+          if (n && n.length <= 16) {
+            fallbackList.push({
+              name: n,
+              meaning: m || '契合行业与风格定位的品牌名。',
+              industry: industry,
+              styles: styles.slice(),
+              channel: 'AI 通道'
+            });
+          }
+          if (fallbackList.length >= 10) break;
+        }
+        return fallbackList;
+      }
+
+      // AI channel generation (DeepSeek API)
+      function handleAIGenerate() {
+        var key = apiKeyInput.value.trim();
+        if (!key || state.isLoadingAI) {
+          updateAIButtonState();
+          return;
+        }
+
+        var industry = industrySelect.value;
+        var styles = getSelectedStyles();
+        var styleText = styles.length ? styles.join('、') : '现代、简约';
+        var keyword = keywordInput.value.trim();
+
+        state.isLoadingAI = true;
+        updateAIButtonState();
+        aiBtnLabel.innerHTML = '';
+        var spinner = document.createElement('span');
+        spinner.className = 'spinner';
+        var loadingText = document.createElement('span');
+        loadingText.textContent = 'AI 生成中...';
+        aiGenBtn.insertBefore(spinner, aiBtnLabel);
+        aiBtnLabel.textContent = 'AI 正在起名...';
+        showBanner('info', '正在直连 api.deepseek.com（模型：' + DEEPSEEK_MODEL + '）生成 10 个品牌名，请稍候...');
+
+        var userPrompt =
+          '请为一家「' + industry + '」店铺起 10 个中文品牌名。\n' +
+          '期望风格：' + styleText + '。\n' +
+          (keyword ? ('参考关键词（请尽量自然融入或呼应）：' + keyword + '。\n') : '') +
+          '要求：\n' +
+          '1. 只输出纯品牌名与一句话含义，不要涉及八字、算命、五行、打分等内容。\n' +
+          '2. 名字 2~6 个字为主，好读好记，适合线下门头和线上传播，10 个名字彼此不重复。\n' +
+          '3. 严格只返回 JSON 数组，不要输出任何额外解释，格式如下：\n' +
+          '[{"name":"品牌名","meaning":"一句话含义"}]';
+
+        fetch(DEEPSEEK_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + key
+          },
+          body: JSON.stringify({
+            model: DEEPSEEK_MODEL,
+            temperature: 0.9,
+            messages: [
+              {
+                role: 'system',
+                content: '你是专业的商业品牌命名顾问，只专注于创作现代、好记、有传播力的店铺品牌名，严格按要求输出 JSON 数组。'
+              },
+              {
+                role: 'user',
+                content: userPrompt
+              }
+            ]
+          })
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok) {
+                var errMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+                throw new Error('接口返回错误：' + errMsg);
+              }
+              return data;
+            });
+          })
+          .then(function (data) {
+            var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+            var items = parseAINames(content, industry, styles);
+            if (!items.length) {
+              throw new Error('未能从 AI 返回结果中解析出品牌名，请重试。');
+            }
+            state.results = items;
+            state.lastChannel = 'AI 通道（' + DEEPSEEK_MODEL + ' · ' + industry + '）';
+            renderResults();
+            showBanner('', '');
+            showToast('AI 已生成 ' + items.length + ' 个品牌名');
+          })
+          .catch(function (err) {
+            var msg = (err && err.message) ? err.message : '请求失败，请检查网络或 API Key 是否正确。';
+            showBanner('error', 'AI 生成失败：' + msg + '（你也可以先使用左侧免费通道继续起名）');
+          })
+          .finally(function () {
+            state.isLoadingAI = false;
+            if (spinner.parentNode) {
+              spinner.parentNode.removeChild(spinner);
+            }
+            aiBtnLabel.textContent = 'AI 通道生成 10 个名字';
+            updateAIButtonState();
+          });
+      }
+
+      // Event bindings
+      styleGroup.addEventListener('change', function () {
+        syncStyleChipClasses();
+      });
+
+      apiKeyInput.addEventListener('input', function () {
+        var val = apiKeyInput.value.trim();
+        if (val) {
+          storage.set(STORAGE_KEY_API, val);
+        } else {
+          storage.remove(STORAGE_KEY_API);
+        }
+        updateAIButtonState();
+      });
+
+      toggleKeyBtn.addEventListener('click', function () {
+        var isPwd = apiKeyInput.type === 'password';
+        apiKeyInput.type = isPwd ? 'text' : 'password';
+      });
+
+      clearKeyBtn.addEventListener('click', function () {
+        apiKeyInput.value = '';
+        storage.remove(STORAGE_KEY_API);
+        updateAIButtonState();
+        showToast('已清除本地保存的 API Key');
+      });
+
+      freeGenBtn.addEventListener('click', function () {
+        handleFreeGenerate(false);
+      });
+
+      aiGenBtn.addEventListener('click', function () {
+        handleAIGenerate();
+      });
+
+      demoBtn.addEventListener('click', function () {
+        industrySelect.value = '奶茶';
+        setSelectedStyles(['现代']);
+        keywordInput.value = '';
+        handleFreeGenerate(true);
+      });
+
+      clearFavBtn.addEventListener('click', function () {
+        state.favorites = [];
+        saveFavorites();
+        renderResults();
+        renderFavorites();
+        showToast('已清空所有收藏');
+      });
+
+      // Initialize from localStorage
+      function init() {
+        var savedKey = storage.get(STORAGE_KEY_API);
+        if (savedKey) {
+          apiKeyInput.value = savedKey;
+        }
+        state.favorites = loadFavorites();
+        syncStyleChipClasses();
+        updateAIButtonState();
+        renderResults();
+        renderFavorites();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

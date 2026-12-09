@@ -1,0 +1,2101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美甲美发价目表海报工具</title>
+  <style>
+    :root {
+      --ui-bg: #f4f1ec;
+      --ui-surface: #ffffff;
+      --ui-surface-soft: #faf8f5;
+      --ui-border: #e5dfd5;
+      --ui-border-strong: #d3c8b8;
+      --ui-text: #27221e;
+      --ui-text-muted: #766c61;
+      --ui-accent: #9c7435;
+      --ui-accent-hover: #835f27;
+      --ui-danger: #c44545;
+      --ui-danger-bg: #fdf1f1;
+      --ui-radius: 12px;
+      --ui-radius-sm: 8px;
+      --ui-shadow: 0 6px 24px rgba(39, 34, 30, 0.06);
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* 顶部工具栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 12px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c79f56, #8d682b);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(156, 116, 53, 0.25);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ui-text-muted);
+      margin: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--ui-radius-sm);
+      border: 1px solid var(--ui-border-strong);
+      background: var(--ui-surface);
+      color: var(--ui-text);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--ui-surface-soft);
+      border-color: #bcae98;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--ui-accent);
+      border-color: var(--ui-accent);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(156, 116, 53, 0.26);
+    }
+
+    .btn-primary:hover {
+      background: var(--ui-accent-hover);
+      border-color: var(--ui-accent-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .btn-danger-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--ui-text-muted);
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .btn-danger-ghost:hover {
+      color: var(--ui-danger);
+      background: var(--ui-danger-bg);
+      border-color: #f3c6c6;
+    }
+
+    /* 主工作区 */
+    .workspace {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* 左侧编辑区 */
+    .editor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: var(--ui-radius);
+      padding: 18px;
+      box-shadow: var(--ui-shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ui-accent);
+      flex-shrink: 0;
+    }
+
+    .card-hint {
+      font-size: 12px;
+      color: var(--ui-text-muted);
+    }
+
+    /* 配色主题选择 */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .theme-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ui-border);
+      background: var(--ui-surface-soft);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+      min-width: 0;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--ui-border-strong);
+      background: #fff;
+    }
+
+    .theme-btn.active {
+      border-color: var(--ui-accent);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(156, 116, 53, 0.14);
+    }
+
+    .theme-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      position: relative;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+
+    .theme-swatch::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 13px;
+      height: 13px;
+      border-top-left-radius: 6px;
+    }
+
+    .swatch-gold { background: #fbf8f2; }
+    .swatch-gold::after { background: #b58e49; }
+
+    .swatch-pink { background: #fff6f8; }
+    .swatch-pink::after { background: #c95b7a; }
+
+    .swatch-green { background: #16302b; }
+    .swatch-green::after { background: #dec186; }
+
+    .theme-meta {
+      min-width: 0;
+    }
+
+    .theme-name {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ui-text);
+    }
+
+    .theme-desc {
+      display: block;
+      font-size: 11px;
+      color: var(--ui-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 表单网格 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field-full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ui-text-muted);
+    }
+
+    .input {
+      width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--ui-border-strong);
+      border-radius: var(--ui-radius-sm);
+      background: #fff;
+      color: var(--ui-text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus {
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 3px rgba(156, 116, 53, 0.14);
+    }
+
+    /* 新增分类栏 */
+    .add-cat-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .add-cat-bar .input {
+      flex: 1;
+    }
+
+    /* 分类编辑器卡片 */
+    .category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cat-card {
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      background: var(--ui-surface-soft);
+      padding: 14px;
+    }
+
+    .cat-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cat-name-input {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ui-text);
+    }
+
+    .cat-name-input:hover {
+      border-color: var(--ui-border-strong);
+    }
+
+    .cat-name-input:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(156, 116, 53, 0.12);
+    }
+
+    .cat-count {
+      font-size: 11px;
+      color: var(--ui-text-muted);
+      background: #efeae2;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-row {
+      background: #fff;
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px 88px auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .item-row .item-desc-wrap {
+      grid-column: 1 / -1;
+    }
+
+    .item-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .item-cell span {
+      font-size: 11px;
+      color: var(--ui-text-muted);
+    }
+
+    .item-input {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--ui-text);
+      background: #fff;
+    }
+
+    .item-input:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+      box-shadow: 0 0 0 2px rgba(156, 116, 53, 0.12);
+    }
+
+    .item-del-wrap {
+      align-self: end;
+      padding-bottom: 1px;
+    }
+
+    .cat-card-foot {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .empty-tip {
+      font-size: 12px;
+      color: var(--ui-text-muted);
+      text-align: center;
+      padding: 14px 8px;
+      border: 1px dashed var(--ui-border-strong);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    /* 右侧预览区 */
+    .preview-col {
+      position: sticky;
+      top: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: var(--ui-radius);
+      padding: 10px 14px;
+      box-shadow: var(--ui-shadow);
+    }
+
+    .preview-meta {
+      font-size: 12px;
+      color: var(--ui-text-muted);
+    }
+
+    .preview-stage {
+      background: #e6e0d6;
+      border-radius: var(--ui-radius);
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      border: 1px solid var(--ui-border-strong);
+    }
+
+    /* A4 竖版海报本体 */
+    .poster {
+      --p-bg: #fbf8f3;
+      --p-surface: rgba(255, 255, 255, 0.52);
+      --p-border: #c5a059;
+      --p-border-soft: #e2d4b7;
+      --p-text: #2b241e;
+      --p-muted: #786c5f;
+      --p-accent: #a67d37;
+      --p-price: #9b7028;
+      --p-badge-bg: rgba(166, 125, 55, 0.11);
+      --p-badge-text: #8c6626;
+      --p-leader: #dacbb0;
+
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 210 / 297;
+      background: var(--p-bg);
+      color: var(--p-text);
+      border-radius: 4px;
+      box-shadow: 0 18px 42px rgba(32, 24, 16, 0.16);
+      position: relative;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .poster[data-theme="pink"] {
+      --p-bg: #fff7f9;
+      --p-surface: rgba(255, 255, 255, 0.65);
+      --p-border: #e199ad;
+      --p-border-soft: #f2ccd6;
+      --p-text: #3a232a;
+      --p-muted: #8a6470;
+      --p-accent: #c45474;
+      --p-price: #bd4668;
+      --p-badge-bg: rgba(196, 84, 116, 0.1);
+      --p-badge-text: #ae3f5f;
+      --p-leader: #ecc4cf;
+    }
+
+    .poster[data-theme="green"] {
+      --p-bg: #152e29;
+      --p-surface: rgba(255, 255, 255, 0.04);
+      --p-border: #c9aa6e;
+      --p-border-soft: rgba(201, 170, 110, 0.34);
+      --p-text: #f5f1e8;
+      --p-muted: #a6bcb5;
+      --p-accent: #e0c489;
+      --p-price: #e7ce96;
+      --p-badge-bg: rgba(224, 196, 137, 0.14);
+      --p-badge-text: #ebd4a1;
+      --p-leader: rgba(224, 196, 137, 0.32);
+    }
+
+    /* 海报双线边框与角饰 */
+    .poster-frame {
+      flex: 1;
+      border: 1.5px solid var(--p-border);
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .poster-inner {
+      flex: 1;
+      border: 1px solid var(--p-border-soft);
+      padding: 18px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      position: relative;
+    }
+
+    .poster-corner {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: var(--p-border);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .corner-tl { top: 4px; left: 4px; border-width: 1.5px 0 0 1.5px; }
+    .corner-tr { top: 4px; right: 4px; border-width: 1.5px 1.5px 0 0; }
+    .corner-bl { bottom: 4px; left: 4px; border-width: 0 0 1.5px 1.5px; }
+    .corner-br { bottom: 4px; right: 4px; border-width: 0 1.5px 1.5px 0; }
+
+    /* 海报头部 */
+    .poster-header {
+      text-align: center;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .poster-eyebrow {
+      font-size: 9px;
+      letter-spacing: 0.28em;
+      color: var(--p-accent);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .poster-shop-name {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      margin: 0;
+      color: var(--p-text);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .poster-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .poster-divider::before,
+    .poster-divider::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      max-width: 120px;
+      background: var(--p-border-soft);
+    }
+
+    .poster-diamond {
+      width: 6px;
+      height: 6px;
+      background: var(--p-border);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    /* 海报正文（分类与项目） */
+    .poster-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .poster-body::-webkit-scrollbar {
+      width: 4px;
+    }
+    .poster-body::-webkit-scrollbar-thumb {
+      background: var(--p-border-soft);
+      border-radius: 4px;
+    }
+
+    .poster-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .poster-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .poster-section-title {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--p-accent);
+      white-space: nowrap;
+    }
+
+    .poster-section-line {
+      height: 1px;
+      flex: 1;
+      background: var(--p-border-soft);
+    }
+
+    .poster-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 0;
+    }
+
+    .poster-item-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .poster-item-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .poster-item-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--p-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .poster-item-dur {
+      font-size: 9px;
+      color: var(--p-badge-text);
+      background: var(--p-badge-bg);
+      padding: 0 5px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.5;
+    }
+
+    .poster-item-leader {
+      flex: 1;
+      min-width: 12px;
+      border-bottom: 1px dotted var(--p-leader);
+      transform: translateY(-2px);
+    }
+
+    .poster-item-desc {
+      font-size: 9.5px;
+      color: var(--p-muted);
+      line-height: 1.35;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .poster-item-price {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--p-price);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .poster-item-price .yen {
+      font-size: 9.5px;
+      margin-right: 1px;
+      font-weight: 600;
+    }
+
+    /* 海报底部店铺信息 */
+    .poster-footer {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--p-border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .poster-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 9.5px;
+      color: var(--p-text);
+    }
+
+    .poster-footer-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .poster-footer-label {
+      color: var(--p-accent);
+      font-weight: 600;
+    }
+
+    .poster-footer-addr {
+      font-size: 9.5px;
+      color: var(--p-muted);
+      word-break: break-word;
+    }
+
+    /* 轻量提示条 Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #27221e;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-undo {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: #f6d99a;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .toast-undo:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* 移动端快速跳转条（默认隐藏） */
+    .mobile-jump {
+      display: none;
+    }
+
+    /* 响应式适配：平板与 375px 手机端 */
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+        gap: 16px;
+      }
+
+      .preview-col {
+        position: static;
+      }
+
+      .mobile-jump {
+        display: inline-flex;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        padding: 10px 12px;
+      }
+
+      .brand-title {
+        font-size: 15px;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .topbar-actions .btn {
+        flex: 1;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .workspace {
+        padding: 10px;
+        gap: 12px;
+      }
+
+      .card {
+        padding: 12px;
+      }
+
+      .theme-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .cat-card {
+        padding: 10px;
+      }
+
+      .item-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        padding: 9px;
+      }
+
+      .item-row .item-name-cell {
+        grid-column: 1 / -1;
+      }
+
+      .item-row .item-del-wrap {
+        grid-column: 1 / -1;
+        justify-self: end;
+      }
+
+      .preview-stage {
+        padding: 10px;
+      }
+
+      .poster {
+        padding: 10px;
+      }
+
+      .poster-inner {
+        padding: 12px 10px 10px;
+      }
+
+      .poster-shop-name {
+        font-size: 18px;
+      }
+
+      .poster-section-title {
+        font-size: 11px;
+      }
+
+      .poster-item-name {
+        font-size: 10px;
+      }
+
+      .poster-item-desc {
+        font-size: 8.5px;
+      }
+
+      .poster-item-price {
+        font-size: 10.5px;
+      }
+
+      .poster-footer-row,
+      .poster-footer-addr {
+        font-size: 8.5px;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">价</div>
+        <div>
+          <h1 class="brand-title">美甲美发价目表海报工具</h1>
+          <p class="brand-sub">离线单文件 · 实时预览 A4 竖版 · 高清 PNG 导出</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn mobile-jump" id="btnJumpPreview">查看海报</button>
+        <button type="button" class="btn" id="btnResetDemo">恢复示例</button>
+        <button type="button" class="btn btn-primary" id="btnExportTop">导出高清 PNG</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左侧编辑区 -->
+    <section class="editor-col" aria-label="价目表编辑区">
+      <!-- 配色主题 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="card-title-dot"></span>配色主题</h2>
+          <span class="card-hint">一键切换，海报实时变色</span>
+        </div>
+        <div class="theme-grid" id="themeSelector">
+          <button type="button" class="theme-btn" data-theme="gold">
+            <span class="theme-swatch swatch-gold" aria-hidden="true"></span>
+            <span class="theme-meta">
+              <span class="theme-name">优雅金</span>
+              <span class="theme-desc">香槟暖白 · 轻奢经典</span>
+            </span>
+          </button>
+          <button type="button" class="theme-btn" data-theme="pink">
+            <span class="theme-swatch swatch-pink" aria-hidden="true"></span>
+            <span class="theme-meta">
+              <span class="theme-name">少女粉</span>
+              <span class="theme-desc">温柔蜜桃 · 甜美清新</span>
+            </span>
+          </button>
+          <button type="button" class="theme-btn" data-theme="green">
+            <span class="theme-swatch swatch-green" aria-hidden="true"></span>
+            <span class="theme-meta">
+              <span class="theme-name">墨绿</span>
+              <span class="theme-desc">复古松绿 · 高级沙龙</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 店铺信息 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="card-title-dot"></span>店铺信息</h2>
+          <span class="card-hint">自动保存在本机浏览器</span>
+        </div>
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="shopName">店名</label>
+            <input id="shopName" class="input" type="text" placeholder="例如：小鹿美甲美睫" />
+          </div>
+          <div class="field">
+            <label for="shopPhone">预约电话</label>
+            <input id="shopPhone" class="input" type="text" placeholder="例如：138-6688-9021" />
+          </div>
+          <div class="field">
+            <label for="shopWechat">微信号</label>
+            <input id="shopWechat" class="input" type="text" placeholder="例如：xiaolu_nail88" />
+          </div>
+          <div class="field field-full">
+            <label for="shopHours">营业时间</label>
+            <input id="shopHours" class="input" type="text" placeholder="例如：10:00 - 21:30" />
+          </div>
+          <div class="field field-full">
+            <label for="shopAddress">门店地址</label>
+            <input id="shopAddress" class="input" type="text" placeholder="例如：静安区梧桐路 168 号 2 楼 203 室" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 服务分类与项目 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="card-title-dot"></span>服务分类与价目</h2>
+          <span class="card-hint" id="totalStats">共 4 个分类 · 14 项服务</span>
+        </div>
+
+        <div class="add-cat-bar">
+          <input id="newCategoryName" class="input" type="text" placeholder="输入新分类名称（如：手足护理、新娘跟妆）" />
+          <button type="button" class="btn btn-primary" id="btnAddCategory">+ 新增分类</button>
+        </div>
+
+        <div class="category-list" id="categoryEditorList"></div>
+      </div>
+    </section>
+
+    <!-- 右侧海报预览区 -->
+    <section class="preview-col" id="previewSection" aria-label="海报实时预览">
+      <div class="preview-toolbar">
+        <span class="preview-meta" id="previewInfo">A4 竖版实时预览 · 导出 1654×2339 px 高清 PNG</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btnExportPreview">下载 PNG 海报</button>
+      </div>
+      <div class="preview-stage">
+        <div class="poster" id="posterPreview" data-theme="gold">
+          <div class="poster-frame">
+            <div class="poster-inner">
+              <span class="poster-corner corner-tl" aria-hidden="true"></span>
+              <span class="poster-corner corner-tr" aria-hidden="true"></span>
+              <span class="poster-corner corner-bl" aria-hidden="true"></span>
+              <span class="poster-corner corner-br" aria-hidden="true"></span>
+
+              <div class="poster-header">
+                <div class="poster-eyebrow">PRICE LIST · 门店服务价目表</div>
+                <h2 class="poster-shop-name" id="previewShopName">小鹿美甲美睫</h2>
+                <div class="poster-divider" aria-hidden="true">
+                  <span class="poster-diamond"></span>
+                </div>
+              </div>
+
+              <div class="poster-body" id="previewBody"></div>
+
+              <div class="poster-footer" id="previewFooter"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" class="toast-undo" id="toastUndo" style="display:none;">撤销</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'nail_hair_price_poster_v1';
+
+      const THEMES = {
+        gold: {
+          name: '优雅金',
+          bg: '#FBF8F3',
+          border: '#C5A059',
+          borderSoft: '#E2D4B7',
+          text: '#2B241E',
+          muted: '#786C5F',
+          accent: '#A67D37',
+          price: '#9B7028',
+          badgeBg: 'rgba(166, 125, 55, 0.12)',
+          badgeText: '#8C6626',
+          leader: '#D7C7AA'
+        },
+        pink: {
+          name: '少女粉',
+          bg: '#FFF7F9',
+          border: '#E199AD',
+          borderSoft: '#F2CCD6',
+          text: '#3A232A',
+          muted: '#8A6470',
+          accent: '#C45474',
+          price: '#BD4668',
+          badgeBg: 'rgba(196, 84, 116, 0.11)',
+          badgeText: '#AE3F5F',
+          leader: '#E8BFC9'
+        },
+        green: {
+          name: '墨绿',
+          bg: '#152E29',
+          border: '#C9AA6E',
+          borderSoft: 'rgba(201, 170, 110, 0.36)',
+          text: '#F5F1E8',
+          muted: '#A6BCB5',
+          accent: '#E0C489',
+          price: '#E7CE96',
+          badgeBg: 'rgba(224, 196, 137, 0.16)',
+          badgeText: '#EBD4A1',
+          leader: 'rgba(224, 196, 137, 0.34)'
+        }
+      };
+
+      function createDefaultState() {
+        return {
+          theme: 'gold',
+          shop: {
+            name: '小鹿美甲美睫',
+            phone: '138-6688-9021',
+            wechat: 'xiaolu_nail88',
+            hours: '10:00 - 21:30（节假日正常营业，建议提前预约）',
+            address: '静安区梧桐路 168 号 2 楼 203 室'
+          },
+          categories: [
+            {
+              id: 'cat-hair',
+              name: '剪发烫染',
+              items: [
+                { id: 'i-1', name: '设计师精剪造型', price: '88', duration: '45', desc: '含洗吹造型，按脸型定制自然层次' },
+                { id: 'i-2', name: '法式慵懒卷烫', price: '368', duration: '150', desc: '蛋白护发软化，蓬松显脸小易打理' },
+                { id: 'i-3', name: '质感显白植物染发', price: '298', duration: '120', desc: '温和低刺激色膏，均匀光泽不伤发' }
+              ]
+            },
+            {
+              id: 'cat-nail',
+              name: '美甲',
+              items: [
+                { id: 'i-4', name: '中式新国风手绘美甲', price: '188', duration: '90', desc: '水墨晕染配珍珠细闪，温婉显气质' },
+                { id: 'i-5', name: '日式建构纯色美甲', price: '128', duration: '60', desc: '进口透亮胶立体建构，持久不翘边' },
+                { id: 'i-6', name: '法式猫眼腮红款', price: '168', duration: '75', desc: '灵动晶石猫眼叠加腮红渐变，显白百搭' },
+                { id: 'i-7', name: '本甲精致护理+单色', price: '98', duration: '50', desc: '日式前置去死皮修甲型，清爽透亮' },
+                { id: 'i-8', name: '温和卸甲+营养底油', price: '38', duration: '30', desc: '轻柔打磨不伤本甲，角蛋白滋养修护' }
+              ]
+            },
+            {
+              id: 'cat-skin',
+              name: '美容护理',
+              items: [
+                { id: 'i-9', name: '小气泡深层皮肤管理', price: '158', duration: '60', desc: '温和导出黑头闭口，搭配冰敷舒缓补水' },
+                { id: 'i-10', name: '水光焕亮保湿护理', price: '228', duration: '75', desc: '多重玻尿酸深层导入，改善暗沉干燥' },
+                { id: 'i-11', name: '肩颈舒缓香薰理疗', price: '138', duration: '45', desc: '天然植物精油温热推拿，缓解僵硬疲劳' }
+              ]
+            },
+            {
+              id: 'cat-lash',
+              name: '睫毛纹绣',
+              items: [
+                { id: 'i-12', name: '日式单根自然睫毛嫁接', price: '198', duration: '90', desc: '仿真空气扁毛一根接一根，轻盈无异物感' },
+                { id: 'i-13', name: '漫画仙子毛嫁接', price: '258', duration: '105', desc: '根根分明放大双眼，素颜也很上镜' },
+                { id: 'i-14', name: '野生雾眉半永久定妆', price: '880', duration: '120', desc: '植物色乳自然过渡，含 3 个月内免费补色' }
+              ]
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let undoSnapshot = null;
+      let toastTimer = null;
+
+      function uid(prefix) {
+        return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function cloneState(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.categories)) {
+            return createDefaultState();
+          }
+          if (!THEMES[parsed.theme]) parsed.theme = 'gold';
+          parsed.shop = Object.assign(createDefaultState().shop, parsed.shop || {});
+          return parsed;
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // 忽略隐私模式或受限环境下的存储异常
+        }
+      }
+
+      // DOM 引用
+      const dom = {
+        themeSelector: document.getElementById('themeSelector'),
+        shopName: document.getElementById('shopName'),
+        shopPhone: document.getElementById('shopPhone'),
+        shopWechat: document.getElementById('shopWechat'),
+        shopHours: document.getElementById('shopHours'),
+        shopAddress: document.getElementById('shopAddress'),
+        newCategoryName: document.getElementById('newCategoryName'),
+        btnAddCategory: document.getElementById('btnAddCategory'),
+        categoryEditorList: document.getElementById('categoryEditorList'),
+        totalStats: document.getElementById('totalStats'),
+        posterPreview: document.getElementById('posterPreview'),
+        previewShopName: document.getElementById('previewShopName'),
+        previewBody: document.getElementById('previewBody'),
+        previewFooter: document.getElementById('previewFooter'),
+        previewSection: document.getElementById('previewSection'),
+        btnExportTop: document.getElementById('btnExportTop'),
+        btnExportPreview: document.getElementById('btnExportPreview'),
+        btnResetDemo: document.getElementById('btnResetDemo'),
+        btnJumpPreview: document.getElementById('btnJumpPreview'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toastText'),
+        toastUndo: document.getElementById('toastUndo')
+      };
+
+      function showToast(message, allowUndo) {
+        dom.toastText.textContent = message;
+        dom.toastUndo.style.display = allowUndo ? 'inline-block' : 'none';
+        dom.toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          dom.toast.classList.remove('show');
+          if (!allowUndo) undoSnapshot = null;
+        }, allowUndo ? 4500 : 2600);
+      }
+
+      // 同步店铺信息输入框
+      function syncShopInputs() {
+        dom.shopName.value = state.shop.name || '';
+        dom.shopPhone.value = state.shop.phone || '';
+        dom.shopWechat.value = state.shop.wechat || '';
+        dom.shopHours.value = state.shop.hours || '';
+        dom.shopAddress.value = state.shop.address || '';
+      }
+
+      // 同步主题高亮
+      function syncThemeUI() {
+        const buttons = dom.themeSelector.querySelectorAll('.theme-btn');
+        buttons.forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.theme === state.theme);
+        });
+        dom.posterPreview.setAttribute('data-theme', state.theme);
+      }
+
+      // 渲染左侧分类与项目编辑器
+      function renderEditor() {
+        dom.categoryEditorList.innerHTML = '';
+
+        if (state.categories.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-tip';
+          empty.textContent = '暂无分类，请在上方输入分类名称并点击“+ 新增分类”';
+          dom.categoryEditorList.appendChild(empty);
+        }
+
+        state.categories.forEach(function (cat) {
+          const card = document.createElement('div');
+          card.className = 'cat-card';
+          card.dataset.catId = cat.id;
+
+          // 分类头
+          const head = document.createElement('div');
+          head.className = 'cat-card-head';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.className = 'cat-name-input';
+          nameInput.value = cat.name;
+          nameInput.placeholder = '分类名称';
+          nameInput.setAttribute('aria-label', '分类名称');
+          nameInput.addEventListener('input', function (e) {
+            cat.name = e.target.value;
+            saveState();
+            renderPoster();
+          });
+
+          const countBadge = document.createElement('span');
+          countBadge.className = 'cat-count';
+          countBadge.textContent = cat.items.length + ' 项';
+
+          const delCatBtn = document.createElement('button');
+          delCatBtn.type = 'button';
+          delCatBtn.className = 'btn btn-danger-ghost';
+          delCatBtn.textContent = '删除分类';
+          delCatBtn.addEventListener('click', function () {
+            undoSnapshot = cloneState(state);
+            state.categories = state.categories.filter(function (c) { return c.id !== cat.id; });
+            saveState();
+            renderAll();
+            showToast('已删除分类“' + (cat.name || '未命名') + '”', true);
+          });
+
+          head.appendChild(nameInput);
+          head.appendChild(countBadge);
+          head.appendChild(delCatBtn);
+          card.appendChild(head);
+
+          // 项目列表
+          const list = document.createElement('div');
+          list.className = 'item-list';
+
+          if (cat.items.length === 0) {
+            const emptyItems = document.createElement('div');
+            emptyItems.className = 'empty-tip';
+            emptyItems.textContent = '该分类暂无项目，点击下方按钮添加服务';
+            list.appendChild(emptyItems);
+          } else {
+            cat.items.forEach(function (item) {
+              const row = document.createElement('div');
+              row.className = 'item-row';
+              row.dataset.itemId = item.id;
+
+              // 服务名
+              const nameCell = document.createElement('div');
+              nameCell.className = 'item-cell item-name-cell';
+              const nameLbl = document.createElement('span');
+              nameLbl.textContent = '服务名';
+              const inpName = document.createElement('input');
+              inpName.type = 'text';
+              inpName.className = 'item-input';
+              inpName.value = item.name;
+              inpName.placeholder = '如：日式建构美甲';
+              inpName.addEventListener('input', function (e) {
+                item.name = e.target.value;
+                saveState();
+                renderPoster();
+              });
+              nameCell.appendChild(nameLbl);
+              nameCell.appendChild(inpName);
+
+              // 价格
+              const priceCell = document.createElement('div');
+              priceCell.className = 'item-cell';
+              const priceLbl = document.createElement('span');
+              priceLbl.textContent = '价格（元）';
+              const inpPrice = document.createElement('input');
+              inpPrice.type = 'text';
+              inpPrice.inputMode = 'decimal';
+              inpPrice.className = 'item-input';
+              inpPrice.value = item.price;
+              inpPrice.placeholder = '128';
+              inpPrice.addEventListener('input', function (e) {
+                item.price = e.target.value;
+                saveState();
+                renderPoster();
+              });
+              priceCell.appendChild(priceLbl);
+              priceCell.appendChild(inpPrice);
+
+              // 时长
+              const durCell = document.createElement('div');
+              durCell.className = 'item-cell';
+              const durLbl = document.createElement('span');
+              durLbl.textContent = '时长（分钟）';
+              const inpDur = document.createElement('input');
+              inpDur.type = 'text';
+              inpDur.inputMode = 'numeric';
+              inpDur.className = 'item-input';
+              inpDur.value = item.duration;
+              inpDur.placeholder = '60';
+              inpDur.addEventListener('input', function (e) {
+                item.duration = e.target.value;
+                saveState();
+                renderPoster();
+              });
+              durCell.appendChild(durLbl);
+              durCell.appendChild(inpDur);
+
+              // 删除项目按钮
+              const delWrap = document.createElement('div');
+              delWrap.className = 'item-del-wrap';
+              const delItemBtn = document.createElement('button');
+              delItemBtn.type = 'button';
+              delItemBtn.className = 'btn btn-danger-ghost';
+              delItemBtn.textContent = '删除';
+              delItemBtn.addEventListener('click', function () {
+                undoSnapshot = cloneState(state);
+                cat.items = cat.items.filter(function (x) { return x.id !== item.id; });
+                saveState();
+                renderAll();
+                showToast('已删除“' + (item.name || '未命名服务') + '”', true);
+              });
+              delWrap.appendChild(delItemBtn);
+
+              // 一句话简介
+              const descCell = document.createElement('div');
+              descCell.className = 'item-cell item-desc-wrap';
+              const descLbl = document.createElement('span');
+              descLbl.textContent = '一句话简介';
+              const inpDesc = document.createElement('input');
+              inpDesc.type = 'text';
+              inpDesc.className = 'item-input';
+              inpDesc.value = item.desc;
+              inpDesc.placeholder = '简短说明亮点或包含内容';
+              inpDesc.addEventListener('input', function (e) {
+                item.desc = e.target.value;
+                saveState();
+                renderPoster();
+              });
+              descCell.appendChild(descLbl);
+              descCell.appendChild(inpDesc);
+
+              row.appendChild(nameCell);
+              row.appendChild(priceCell);
+              row.appendChild(durCell);
+              row.appendChild(delWrap);
+              row.appendChild(descCell);
+
+              list.appendChild(row);
+            });
+          }
+
+          card.appendChild(list);
+
+          // 新增项目按钮
+          const foot = document.createElement('div');
+          foot.className = 'cat-card-foot';
+          const addItemBtn = document.createElement('button');
+          addItemBtn.type = 'button';
+          addItemBtn.className = 'btn btn-sm';
+          addItemBtn.textContent = '+ 添加服务项目';
+          addItemBtn.addEventListener('click', function () {
+            const newItem = {
+              id: uid('item'),
+              name: '新服务项目',
+              price: '128',
+              duration: '60',
+              desc: '专业技师一对一服务'
+            };
+            cat.items.push(newItem);
+            saveState();
+            renderAll();
+            // 聚焦到新增项目的服务名输入框
+            const addedRow = dom.categoryEditorList.querySelector('[data-item-id="' + newItem.id + '"] input');
+            if (addedRow) {
+              addedRow.focus();
+              addedRow.select();
+            }
+          });
+          foot.appendChild(addItemBtn);
+          card.appendChild(foot);
+
+          dom.categoryEditorList.appendChild(card);
+        });
+
+        updateStats();
+      }
+
+      function updateStats() {
+        const totalItems = state.categories.reduce(function (sum, c) { return sum + c.items.length; }, 0);
+        dom.totalStats.textContent = '共 ' + state.categories.length + ' 个分类 · ' + totalItems + ' 项服务';
+      }
+
+      function formatDuration(dur) {
+        const cleaned = String(dur || '').trim();
+        if (!cleaned) return '';
+        return cleaned.indexOf('分') >= 0 ? cleaned : cleaned + '分钟';
+      }
+
+      function formatPrice(price) {
+        const cleaned = String(price || '').trim().replace(/^[¥￥]+/, '');
+        return cleaned || '0';
+      }
+
+      // 渲染右侧海报实时预览
+      function renderPoster() {
+        syncThemeUI();
+        dom.previewShopName.textContent = (state.shop.name || '').trim() || '我的美甲美发沙龙';
+
+        dom.previewBody.innerHTML = '';
+        const activeCategories = state.categories.filter(function (c) {
+          return (c.name || '').trim() !== '' || c.items.length > 0;
+        });
+
+        if (activeCategories.length === 0) {
+          const tip = document.createElement('div');
+          tip.style.textAlign = 'center';
+          tip.style.color = 'var(--p-muted)';
+          tip.style.fontSize = '12px';
+          tip.style.margin = 'auto';
+          tip.textContent = '请在左侧添加分类和服务项目';
+          dom.previewBody.appendChild(tip);
+        } else {
+          activeCategories.forEach(function (cat) {
+            const sec = document.createElement('div');
+            sec.className = 'poster-section';
+
+            const head = document.createElement('div');
+            head.className = 'poster-section-head';
+            const title = document.createElement('span');
+            title.className = 'poster-section-title';
+            title.textContent = (cat.name || '').trim() || '未命名分类';
+            const line = document.createElement('span');
+            line.className = 'poster-section-line';
+            head.appendChild(title);
+            head.appendChild(line);
+            sec.appendChild(head);
+
+            cat.items.forEach(function (item) {
+              const row = document.createElement('div');
+              row.className = 'poster-item';
+
+              const left = document.createElement('div');
+              left.className = 'poster-item-left';
+
+              const top = document.createElement('div');
+              top.className = 'poster-item-top';
+
+              const nameEl = document.createElement('span');
+              nameEl.className = 'poster-item-name';
+              nameEl.textContent = (item.name || '').trim() || '未命名服务';
+              top.appendChild(nameEl);
+
+              const durText = formatDuration(item.duration);
+              if (durText) {
+                const durEl = document.createElement('span');
+                durEl.className = 'poster-item-dur';
+                durEl.textContent = durText;
+                top.appendChild(durEl);
+              }
+
+              const leader = document.createElement('span');
+              leader.className = 'poster-item-leader';
+              top.appendChild(leader);
+
+              left.appendChild(top);
+
+              if ((item.desc || '').trim()) {
+                const descEl = document.createElement('div');
+                descEl.className = 'poster-item-desc';
+                descEl.textContent = item.desc.trim();
+                left.appendChild(descEl);
+              }
+
+              const priceEl = document.createElement('div');
+              priceEl.className = 'poster-item-price';
+              const yen = document.createElement('span');
+              yen.className = 'yen';
+              yen.textContent = '¥';
+              priceEl.appendChild(yen);
+              priceEl.appendChild(document.createTextNode(formatPrice(item.price)));
+
+              row.appendChild(left);
+              row.appendChild(priceEl);
+              sec.appendChild(row);
+            });
+
+            dom.previewBody.appendChild(sec);
+          });
+        }
+
+        // 底部信息
+        dom.previewFooter.innerHTML = '';
+        const row1 = document.createElement('div');
+        row1.className = 'poster-footer-row';
+
+        if ((state.shop.phone || '').trim()) {
+          const sp = document.createElement('span');
+          sp.className = 'poster-footer-item';
+          sp.innerHTML = '<span class="poster-footer-label">预约电话</span>';
+          sp.appendChild(document.createTextNode(' ' + state.shop.phone.trim()));
+          row1.appendChild(sp);
+        }
+
+        if ((state.shop.wechat || '').trim()) {
+          const sw = document.createElement('span');
+          sw.className = 'poster-footer-item';
+          sw.innerHTML = '<span class="poster-footer-label">微信</span>';
+          sw.appendChild(document.createTextNode(' ' + state.shop.wechat.trim()));
+          row1.appendChild(sw);
+        }
+
+        if (row1.children.length > 0) {
+          dom.previewFooter.appendChild(row1);
+        }
+
+        if ((state.shop.hours || '').trim()) {
+          const hr = document.createElement('div');
+          hr.className = 'poster-footer-addr';
+          hr.textContent = '营业时间：' + state.shop.hours.trim();
+          dom.previewFooter.appendChild(hr);
+        }
+
+        if ((state.shop.address || '').trim()) {
+          const ad = document.createElement('div');
+          ad.className = 'poster-footer-addr';
+          ad.textContent = '门店地址：' + state.shop.address.trim();
+          dom.previewFooter.appendChild(ad);
+        }
+      }
+
+      function renderAll() {
+        syncShopInputs();
+        syncThemeUI();
+        renderEditor();
+        renderPoster();
+      }
+
+      // 绑定顶部与编辑事件
+      dom.themeSelector.addEventListener('click', function (e) {
+        const btn = e.target.closest('.theme-btn');
+        if (!btn || !THEMES[btn.dataset.theme]) return;
+        state.theme = btn.dataset.theme;
+        saveState();
+        syncThemeUI();
+        showToast('已切换至「' + THEMES[state.theme].name + '」主题', false);
+      });
+
+      [
+        ['shopName', 'name'],
+        ['shopPhone', 'phone'],
+        ['shopWechat', 'wechat'],
+        ['shopHours', 'hours'],
+        ['shopAddress', 'address']
+      ].forEach(function (pair) {
+        dom[pair[0]].addEventListener('input', function (e) {
+          state.shop[pair[1]] = e.target.value;
+          saveState();
+          renderPoster();
+        });
+      });
+
+      function addCategory() {
+        const raw = dom.newCategoryName.value.trim();
+        const name = raw || ('新分类 ' + (state.categories.length + 1));
+        const newCat = {
+          id: uid('cat'),
+          name: name,
+          items: [
+            {
+              id: uid('item'),
+              name: '招牌体验项目',
+              price: '128',
+              duration: '60',
+              desc: '专业技师定制服务'
+            }
+          ]
+        };
+        state.categories.push(newCat);
+        dom.newCategoryName.value = '';
+        saveState();
+        renderAll();
+        showToast('已新增分类“' + name + '”', false);
+      }
+
+      dom.btnAddCategory.addEventListener('click', addCategory);
+      dom.newCategoryName.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addCategory();
+        }
+      });
+
+      dom.btnResetDemo.addEventListener('click', function () {
+        undoSnapshot = cloneState(state);
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        showToast('已恢复「小鹿美甲美睫」默认示例', true);
+      });
+
+      dom.toastUndo.addEventListener('click', function () {
+        if (!undoSnapshot) return;
+        state = undoSnapshot;
+        undoSnapshot = null;
+        saveState();
+        renderAll();
+        showToast('已撤销上一步操作', false);
+      });
+
+      dom.btnJumpPreview.addEventListener('click', function () {
+        dom.previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // ================================
+      // 高清 PNG 导出（纯 Canvas 2D 绘制）
+      // ================================
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function truncateText(ctx, text, maxWidth) {
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let out = text;
+        while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) {
+          out = out.slice(0, -1);
+        }
+        return out + '…';
+      }
+
+      function drawPosterToCanvas() {
+        // 真 A4 竖版 200 DPI 分辨率：1654 x 2339 px，导出清晰不糊
+        const W = 1654;
+        const H = 2339;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const t = THEMES[state.theme] || THEMES.gold;
+
+        const serifFont = '"Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif';
+        const sansFont = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
+
+        // 1. 背景底色
+        ctx.fillStyle = t.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. 双线边框与四角装饰
+        const outerPad = 56;
+        const innerPad = 76;
+        ctx.strokeStyle = t.border;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(outerPad, outerPad, W - outerPad * 2, H - outerPad * 2);
+
+        ctx.strokeStyle = t.borderSoft;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(innerPad, innerPad, W - innerPad * 2, H - innerPad * 2);
+
+        // 四角小直角装饰
+        const cOff = innerPad + 14;
+        const cLen = 30;
+        ctx.strokeStyle = t.border;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        // 左上
+        ctx.moveTo(cOff, cOff + cLen); ctx.lineTo(cOff, cOff); ctx.lineTo(cOff + cLen, cOff);
+        // 右上
+        ctx.moveTo(W - cOff - cLen, cOff); ctx.lineTo(W - cOff, cOff); ctx.lineTo(W - cOff, cOff + cLen);
+        // 左下
+        ctx.moveTo(cOff, H - cOff - cLen); ctx.lineTo(cOff, H - cOff); ctx.lineTo(cOff + cLen, H - cOff);
+        // 右下
+        ctx.moveTo(W - cOff - cLen, H - cOff); ctx.lineTo(W - cOff, H - cOff); ctx.lineTo(W - cOff, H - cOff - cLen);
+        ctx.stroke();
+
+        const contentLeft = 148;
+        const contentRight = W - 148;
+        const contentWidth = contentRight - contentLeft;
+
+        // 3. 顶部标题区
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        ctx.fillStyle = t.accent;
+        ctx.font = '600 24px ' + sansFont;
+        ctx.fillText('P R I C E   L I S T  ·  门 店 服 务 价 目 表', W / 2, 138);
+
+        const shopTitle = (state.shop.name || '').trim() || '我的美甲美发沙龙';
+        let titleSize = 76;
+        ctx.font = '700 ' + titleSize + 'px ' + serifFont;
+        while (titleSize > 44 && ctx.measureText(shopTitle).width > contentWidth) {
+          titleSize -= 4;
+          ctx.font = '700 ' + titleSize + 'px ' + serifFont;
+        }
+        ctx.fillStyle = t.text;
+        ctx.fillText(shopTitle, W / 2, 186);
+
+        // 顶部装饰分割线 + 中心菱形
+        const divY = 296;
+        ctx.strokeStyle = t.borderSoft;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 340, divY);
+        ctx.lineTo(W / 2 - 22, divY);
+        ctx.moveTo(W / 2 + 22, divY);
+        ctx.lineTo(W / 2 + 340, divY);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(W / 2, divY);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = t.border;
+        ctx.fillRect(-8, -8, 16, 16);
+        ctx.restore();
+
+        // 4. 底部信息区（先测算高度，预留空间）
+        const footerLines = [];
+        const contactParts = [];
+        if ((state.shop.phone || '').trim()) contactParts.push('预约电话：' + state.shop.phone.trim());
+        if ((state.shop.wechat || '').trim()) contactParts.push('微信：' + state.shop.wechat.trim());
+        if (contactParts.length > 0) footerLines.push({ text: contactParts.join('    |    '), bold: true });
+        if ((state.shop.hours || '').trim()) footerLines.push({ text: '营业时间：' + state.shop.hours.trim(), bold: false });
+        if ((state.shop.address || '').trim()) footerLines.push({ text: '门店地址：' + state.shop.address.trim(), bold: false });
+
+        const footerHeight = Math.max(120, footerLines.length * 42 + 64);
+        const footerTop = H - innerPad - footerHeight;
+
+        // 5. 正文区域：根据分类和项目总数自动计算舒适比例（绝不溢出）
+        const bodyTop = 342;
+        const bodyBottom = footerTop - 28;
+        const availableBodyH = bodyBottom - bodyTop;
+
+        const categories = state.categories.filter(function (c) {
+          return (c.name || '').trim() !== '' || c.items.length > 0;
+        });
+
+        const baseCatHeadH = 62;
+        const baseCatGap = 32;
+        const baseItemWithDescH = 88;
+        const baseItemNoDescH = 58;
+
+        let rawNeededH = 0;
+        categories.forEach(function (cat, idx) {
+          rawNeededH += baseCatHeadH;
+          cat.items.forEach(function (item) {
+            rawNeededH += (item.desc || '').trim() ? baseItemWithDescH : baseItemNoDescH;
+          });
+          if (idx < categories.length - 1) rawNeededH += baseCatGap;
+        });
+
+        const scale = rawNeededH > availableBodyH
+          ? Math.max(0.55, availableBodyH / rawNeededH)
+          : 1;
+
+        const catHeadH = baseCatHeadH * scale;
+        const catGap = baseCatGap * scale;
+        const itemWithDescH = baseItemWithDescH * scale;
+        const itemNoDescH = baseItemNoDescH * scale;
+
+        // 若内容比可用高度少，适度分配分类间距让版面更舒展
+        const usedH = rawNeededH * scale;
+        const extraGapPerCat = categories.length > 1 && rawNeededH < availableBodyH
+          ? Math.min(36, (availableBodyH - usedH) / (categories.length + 0.5))
+          : 0;
+
+        let y = bodyTop + (rawNeededH < availableBodyH ? Math.min(24, (availableBodyH - usedH) * 0.12) : 0);
+
+        const catFontSize = Math.round(38 * scale);
+        const itemNameSize = Math.round(32 * scale);
+        const itemDurSize = Math.round(22 * scale);
+        const itemDescSize = Math.round(24 * scale);
+        const priceSize = Math.round(35 * scale);
+        const yenSize = Math.round(25 * scale);
+
+        categories.forEach(function (cat, cIdx) {
+          // 分类标题 + 右侧细线
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = t.accent;
+          ctx.font = '700 ' + catFontSize + 'px ' + serifFont;
+          const catTitle = (cat.name || '').trim() || '未命名分类';
+          const catCenterY = y + catHeadH * 0.45;
+          ctx.fillText(catTitle, contentLeft, catCenterY);
+
+          const catTitleW = ctx.measureText(catTitle).width;
+          ctx.strokeStyle = t.borderSoft;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(contentLeft + catTitleW + 24, catCenterY);
+          ctx.lineTo(contentRight, catCenterY);
+          ctx.stroke();
+
+          y += catHeadH;
+
+          // 项目逐行绘制
+          cat.items.forEach(function (item) {
+            const hasDesc = Boolean((item.desc || '').trim());
+            const rowH = hasDesc ? itemWithDescH : itemNoDescH;
+            const topLineY = y + Math.round(22 * scale);
+
+            // 先测量右侧价格宽度
+            const priceVal = formatPrice(item.price);
+            ctx.font = '600 ' + yenSize + 'px ' + sansFont;
+            const yenW = ctx.measureText('¥').width;
+            ctx.font = '700 ' + priceSize + 'px ' + sansFont;
+            const numW = ctx.measureText(priceVal).width;
+            const totalPriceW = yenW + 4 + numW;
+
+            // 绘制右侧价格
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = t.price;
+            ctx.font = '700 ' + priceSize + 'px ' + sansFont;
+            ctx.fillText(priceVal, contentRight, topLineY + Math.round(10 * scale));
+            ctx.font = '600 ' + yenSize + 'px ' + sansFont;
+            ctx.fillText('¥', contentRight - numW - 4, topLineY + Math.round(9 * scale));
+
+            // 计算时长标签宽度
+            const durText = formatDuration(item.duration);
+            let durW = 0;
+            let durPadX = Math.round(14 * scale);
+            if (durText) {
+              ctx.font = '500 ' + itemDurSize + 'px ' + sansFont;
+              durW = ctx.measureText(durText).width + durPadX * 2;
+            }
+
+            // 绘制左侧服务名（自动截断防止撞到价格）
+            const maxNameW = contentWidth - totalPriceW - (durText ? durW + 22 : 0) - 48;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = t.text;
+            ctx.font = '600 ' + itemNameSize + 'px ' + sansFont;
+            const rawName = (item.name || '').trim() || '未命名服务';
+            const displayName = truncateText(ctx, rawName, Math.max(120, maxNameW));
+            ctx.fillText(displayName, contentLeft, topLineY + Math.round(10 * scale));
+            const actualNameW = ctx.measureText(displayName).width;
+
+            let leaderStartX = contentLeft + actualNameW + 18;
+
+            // 绘制时长胶囊
+            if (durText) {
+              const pillH = Math.round(32 * scale);
+              const pillX = contentLeft + actualNameW + 16;
+              const pillY = topLineY + Math.round(10 * scale) - pillH + Math.round(5 * scale);
+              ctx.fillStyle = t.badgeBg;
+              roundRectPath(ctx, pillX, pillY, durW, pillH, pillH / 2);
+              ctx.fill();
+
+              ctx.fillStyle = t.badgeText;
+              ctx.font = '500 ' + itemDurSize + 'px ' + sansFont;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(durText, pillX + durW / 2, pillY + pillH / 2 + 1);
+              leaderStartX = pillX + durW + 18;
+            }
+
+            // 绘制虚线引导线
+            const leaderEndX = contentRight - totalPriceW - 22;
+            if (leaderEndX > leaderStartX + 20) {
+              ctx.save();
+              ctx.strokeStyle = t.leader;
+              ctx.lineWidth = 2;
+              ctx.setLineDash([4, 8]);
+              ctx.beginPath();
+              ctx.moveTo(leaderStartX, topLineY + Math.round(4 * scale));
+              ctx.lineTo(leaderEndX, topLineY + Math.round(4 * scale));
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // 绘制一句话简介
+            if (hasDesc) {
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'alphabetic';
+              ctx.fillStyle = t.muted;
+              ctx.font = '400 ' + itemDescSize + 'px ' + sansFont;
+              const descDisplay = truncateText(ctx, item.desc.trim(), contentWidth - 40);
+              ctx.fillText(descDisplay, contentLeft, topLineY + Math.round(46 * scale));
+            }
+
+            y += rowH;
+          });
+
+          if (cIdx < categories.length - 1) {
+            y += catGap + extraGapPerCat;
+          }
+        });
+
+        // 6. 绘制底部店铺信息区
+        ctx.strokeStyle = t.borderSoft;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(contentLeft, footerTop);
+        ctx.lineTo(contentRight, footerTop);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        let fy = footerTop + 26;
+        footerLines.forEach(function (line) {
+          ctx.fillStyle = line.bold ? t.text : t.muted;
+          ctx.font = (line.bold ? '600 28px ' : '400 26px ') + sansFont;
+          const fitted = truncateText(ctx, line.text, contentWidth);
+          ctx.fillText(fitted, W / 2, fy);
+          fy += 42;
+        });
+
+        return canvas;
+      }
+
+      function exportPNG() {
+        try {
+          const canvas = drawPosterToCanvas();
+          const safeShop = ((state.shop.name || '美甲美发').trim() || '美甲美发').replace(/[\\/:*?"<>|]/g, '_');
+          const themeLabel = (THEMES[state.theme] && THEMES[state.theme].name) || '优雅金';
+          const filename = safeShop + '-价目表-' + themeLabel + '.png';
+
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              if (!blob) {
+                fallbackDownload(canvas, filename);
+                return;
+              }
+              const url = URL.createObjectURL(blob);
+              triggerDownload(url, filename, function () {
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+              });
+            }, 'image/png');
+          } else {
+            fallbackDownload(canvas, filename);
+          }
+          showToast('已导出高清 PNG（1654×2339）', false);
+        } catch (err) {
+          showToast('导出失败，请重试', false);
+        }
+      }
+
+      function fallbackDownload(canvas, filename) {
+        const dataUrl = canvas.toDataURL('image/png');
+        triggerDownload(dataUrl, filename);
+      }
+
+      function triggerDownload(href, filename, done) {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (done) done();
+      }
+
+      dom.btnExportTop.addEventListener('click', exportPNG);
+      dom.btnExportPreview.addEventListener('click', exportPNG);
+
+      // 初始渲染
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

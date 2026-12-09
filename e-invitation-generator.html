@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电子请帖生成器</title>
+  <style>
+    :root {
+      --app-bg: #f4f1ec;
+      --panel-bg: #ffffff;
+      --text-main: #2c2623;
+      --text-muted: #766c65;
+      --border-soft: #e6dfd6;
+      --accent: #b8292f;
+      --accent-hover: #991f24;
+      --shadow-panel: 0 12px 32px rgba(44, 38, 35, 0.08);
+      --shadow-phone: 0 24px 60px rgba(34, 24, 18, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+      --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top left, #fbf8f3 0%, #efe9e0 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部标题栏 */
+    .app-header {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c72b30, #8f1419);
+      color: #f7dca0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(169, 29, 34, 0.25);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 主体两栏布局 */
+    .workspace {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* 左侧编辑表单 */
+    .editor-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-panel);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* 模板选择器 */
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tpl-btn {
+      border: 2px solid var(--border-soft);
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      color: var(--text-main);
+    }
+
+    .tpl-btn:hover {
+      border-color: #cfc4b7;
+      transform: translateY(-1px);
+    }
+
+    .tpl-btn.active {
+      border-color: var(--accent);
+      background: #fff8f6;
+      box-shadow: 0 4px 12px rgba(184, 41, 47, 0.14);
+    }
+
+    .tpl-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .swatch-red {
+      background: linear-gradient(135deg, #b81d24, #7a0f14);
+      color: #f6d58c;
+      border: 1.5px solid #e6be6c;
+      font-family: var(--font-serif);
+    }
+
+    .swatch-white {
+      background: linear-gradient(135deg, #ffffff, #f2eadf);
+      color: #b48c46;
+      border: 1.5px solid #d7be8a;
+      font-family: var(--font-serif);
+    }
+
+    .swatch-color {
+      background: linear-gradient(135deg, #ff6b8b 0%, #ffb830 50%, #36c9a4 100%);
+      color: #ffffff;
+      border: 1.5px solid #ffd57e;
+    }
+
+    .tpl-name {
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* 表单项 */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4f4640;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="datetime-local"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-main);
+      background: #fcfbf9;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(184, 41, 47, 0.1);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.6;
+    }
+
+    .form-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #f8f5f0;
+      border-radius: 8px;
+    }
+
+    /* 右侧预览舞台 */
+    .preview-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .phone-frame {
+      width: 375px;
+      max-width: 100%;
+      padding: 10px;
+      background: #23201e;
+      border-radius: 40px;
+      box-shadow: var(--shadow-phone);
+      position: relative;
+    }
+
+    .phone-notch {
+      width: 108px;
+      height: 18px;
+      background: #23201e;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+
+    /* 请帖卡片本体（375px 手机竖屏核心视觉） */
+    .invitation-card {
+      width: 100%;
+      min-height: 660px;
+      border-radius: 30px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 36px 24px 28px;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    .card-decor-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      flex: 1;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-top-tag {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
+    .card-emblem {
+      width: 68px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px auto 0;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      letter-spacing: 4px;
+      font-weight: 600;
+    }
+
+    .card-names {
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 2px;
+      word-break: break-word;
+      padding: 0 6px;
+    }
+
+    .card-divider {
+      width: 120px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-message {
+      font-size: 13.5px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-width: 94%;
+      padding: 0 4px;
+    }
+
+    .card-info-box {
+      width: 100%;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .info-label {
+      flex-shrink: 0;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .info-value {
+      word-break: break-word;
+      flex: 1;
+    }
+
+    /* 倒计时区块 */
+    .countdown-box {
+      width: 100%;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .countdown-prefix {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+
+    .countdown-value {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.25s ease;
+    }
+
+    .countdown-value.tick {
+      transform: scale(1.06);
+    }
+
+    /* 底部回执联系方式 */
+    .card-footer {
+      width: 100%;
+      padding-top: 12px;
+      border-top: 1px dashed currentColor;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .footer-note {
+      font-size: 11px;
+      letter-spacing: 2px;
+      opacity: 0.82;
+    }
+
+    .footer-contact {
+      font-size: 13px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    /* ==================== 模板一：婚礼中式红 ==================== */
+    .theme-chinese-red {
+      background:
+        radial-gradient(circle at 50% 18%, rgba(212, 47, 47, 0.55), transparent 58%),
+        linear-gradient(168deg, #9d151b 0%, #7d0d13 52%, #5c080c 100%);
+      color: #f8e3b3;
+      font-family: var(--font-serif);
+    }
+
+    .theme-chinese-red .card-top-tag {
+      color: #e9c578;
+    }
+
+    .theme-chinese-red .card-subtitle {
+      color: #f5d386;
+    }
+
+    .theme-chinese-red .card-names {
+      color: #fff3d1;
+      text-shadow: 0 2px 10px rgba(60, 4, 7, 0.55);
+    }
+
+    .theme-chinese-red .card-message {
+      color: #fae8c3;
+    }
+
+    .theme-chinese-red .card-info-box {
+      background: rgba(66, 5, 8, 0.42);
+      border: 1px solid rgba(240, 200, 120, 0.42);
+      color: #fdf0d5;
+    }
+
+    .theme-chinese-red .info-label {
+      color: #f2cb79;
+    }
+
+    .theme-chinese-red .countdown-box {
+      background: linear-gradient(180deg, rgba(242, 203, 121, 0.16), rgba(242, 203, 121, 0.06));
+      border: 1px solid rgba(242, 203, 121, 0.48);
+      color: #ffe7ad;
+    }
+
+    .theme-chinese-red .pulse-dot {
+      background: #f6cf78;
+    }
+
+    .theme-chinese-red .card-footer {
+      border-top-color: rgba(242, 203, 121, 0.38);
+      color: #f6dc9f;
+    }
+
+    /* ==================== 模板二：婚礼西式白 ==================== */
+    .theme-western-white {
+      background:
+        radial-gradient(circle at 50% 15%, #ffffff 0%, #faf6ef 55%, #f2eadf 100%);
+      color: #4a3f35;
+      font-family: var(--font-serif);
+    }
+
+    .theme-western-white .card-top-tag {
+      color: #a6854c;
+      font-family: Georgia, serif;
+    }
+
+    .theme-western-white .card-subtitle {
+      color: #9e7e46;
+    }
+
+    .theme-western-white .card-names {
+      color: #3a3027;
+    }
+
+    .theme-western-white .card-message {
+      color: #5b4f44;
+    }
+
+    .theme-western-white .card-info-box {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(186, 152, 92, 0.42);
+      color: #463b31;
+    }
+
+    .theme-western-white .info-label {
+      color: #9e7c40;
+    }
+
+    .theme-western-white .countdown-box {
+      background: rgba(186, 152, 92, 0.1);
+      border: 1px solid rgba(186, 152, 92, 0.35);
+      color: #6b522a;
+    }
+
+    .theme-western-white .pulse-dot {
+      background: #b89452;
+    }
+
+    .theme-western-white .card-footer {
+      border-top-color: rgba(186, 152, 92, 0.4);
+      color: #6c5d4e;
+    }
+
+    /* ==================== 模板三：生日彩色 ==================== */
+    .theme-birthday-color {
+      background:
+        radial-gradient(circle at 12% 14%, rgba(255, 118, 151, 0.18), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(77, 166, 255, 0.18), transparent 36%),
+        radial-gradient(circle at 82% 84%, rgba(54, 201, 164, 0.18), transparent 38%),
+        linear-gradient(170deg, #fffcf6 0%, #fff4e8 55%, #fef6fb 100%);
+      color: #3c2f44;
+      font-family: var(--font-sans);
+    }
+
+    .theme-birthday-color .card-top-tag {
+      color: #ff5c8a;
+      font-weight: 700;
+    }
+
+    .theme-birthday-color .card-subtitle {
+      color: #ff8c24;
+    }
+
+    .theme-birthday-color .card-names {
+      background: linear-gradient(90deg, #ff547d, #ff9924, #2db894);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .theme-birthday-color .card-message {
+      color: #53465c;
+    }
+
+    .theme-birthday-color .card-info-box {
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #ffe0b5;
+      color: #44374c;
+      box-shadow: 0 6px 18px rgba(255, 150, 80, 0.1);
+    }
+
+    .theme-birthday-color .info-label {
+      color: #ff5c8a;
+    }
+
+    .theme-birthday-color .countdown-box {
+      background: linear-gradient(135deg, rgba(255, 107, 139, 0.14), rgba(255, 184, 48, 0.16), rgba(54, 201, 164, 0.14));
+      border: 1.5px solid rgba(255, 128, 148, 0.38);
+      color: #d93b69;
+    }
+
+    .theme-birthday-color .pulse-dot {
+      background: #ff5c8a;
+    }
+
+    .theme-birthday-color .card-footer {
+      border-top-color: rgba(255, 138, 114, 0.45);
+      color: #655270;
+    }
+
+    /* 底部操作按钮组 */
+    .action-bar {
+      width: 375px;
+      max-width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #c6282e, #98161b);
+      color: #fff6e4;
+      box-shadow: 0 8px 20px rgba(176, 30, 36, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #d63037, #a81a20);
+      box-shadow: 0 10px 24px rgba(176, 30, 36, 0.34);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1.5px solid #d9cfc2;
+      box-shadow: 0 6px 16px rgba(44, 38, 35, 0.08);
+    }
+
+    .btn-secondary:hover {
+      background: #fbf8f4;
+      border-color: #c2b4a3;
+    }
+
+    /* 复制文字预览小抽屉（可选查看） */
+    .wechat-preview {
+      width: 375px;
+      max-width: 100%;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .wechat-preview summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #544a44;
+      user-select: none;
+    }
+
+    .wechat-preview pre {
+      margin-top: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #2f2926;
+      background: #faf7f2;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #ede6dc;
+    }
+
+    /* Toast 轻提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(34, 28, 25, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 99;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 移动端自适应 */
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 16px 14px 36px;
+        gap: 20px;
+      }
+
+      .app-header {
+        padding: 12px 16px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .phone-frame {
+        padding: 8px;
+        border-radius: 32px;
+      }
+
+      .invitation-card {
+        border-radius: 24px;
+        min-height: 620px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">帖</div>
+      <div>
+        <div class="brand-title">电子请帖生成器</div>
+        <div class="brand-sub">纯离线单文件 · 实时预览 · 一键导出高清请帖图与微信文案</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左侧表单 -->
+    <section class="editor-panel" aria-label="请帖信息编辑">
+      <div class="section-title">1. 选择请帖模板</div>
+      <div class="template-grid" role="radiogroup" aria-label="请帖模板">
+        <button type="button" class="tpl-btn active" data-template="chinese-red" aria-pressed="true">
+          <span class="tpl-swatch swatch-red">囍</span>
+          <span class="tpl-name">婚礼中式红</span>
+        </button>
+        <button type="button" class="tpl-btn" data-template="western-white" aria-pressed="false">
+          <span class="tpl-swatch swatch-white">❀</span>
+          <span class="tpl-name">婚礼西式白</span>
+        </button>
+        <button type="button" class="tpl-btn" data-template="birthday-color" aria-pressed="false">
+          <span class="tpl-swatch swatch-color">🎂</span>
+          <span class="tpl-name">生日彩色</span>
+        </button>
+      </div>
+
+      <div class="section-title">2. 填写请帖内容</div>
+
+      <div class="form-group">
+        <label for="inputNames" id="labelNames">新人姓名</label>
+        <input type="text" id="inputNames" value="陈晨 &amp; 林晓" placeholder="例如：陈晨 &amp; 林晓" maxlength="40" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputDateTime">日期与时间</label>
+        <input type="datetime-local" id="inputDateTime" value="2026-12-20T12:00" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputLocation">活动地点</label>
+        <input type="text" id="inputLocation" value="武汉市洪山区某酒店" placeholder="例如：武汉市洪山区某酒店" maxlength="80" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputMessage">邀请语（支持换行）</label>
+        <textarea id="inputMessage" rows="4" maxlength="240">佳期已定，喜结良缘。
+诚挚邀请您与家人拨冗莅临，共同见证我们的幸福时刻，敬备喜筵，恭候光临。</textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inputContactName">联系人姓名</label>
+          <input type="text" id="inputContactName" value="陈晨" placeholder="例如：陈晨" maxlength="24" />
+        </div>
+        <div class="form-group">
+          <label for="inputContactInfo">电话 / 微信</label>
+          <input type="text" id="inputContactInfo" value="138-0000-1220（微信同号）" placeholder="手机号或微信号" maxlength="40" />
+        </div>
+      </div>
+
+      <div class="form-tip">
+        提示：本工具为纯本地单文件，不收集在线回执，宾客可直接通过上方电话或微信联系确认。
+      </div>
+    </section>
+
+    <!-- 右侧手机竖屏请帖预览 -->
+    <section class="preview-stage" aria-label="请帖实时预览">
+      <div class="phone-frame">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <article id="invitationCard" class="invitation-card theme-chinese-red">
+          <!-- 动态切换的装饰 SVG 图层 -->
+          <div id="cardDecorLayer" class="card-decor-layer" aria-hidden="true"></div>
+
+          <div class="card-content">
+            <div>
+              <div id="previewTopTag" class="card-top-tag">良辰美景 · 佳偶天成</div>
+              <div id="previewEmblem" class="card-emblem" aria-hidden="true"></div>
+              <div id="previewSubtitle" class="card-subtitle">诚挚邀请 · 婚礼喜宴</div>
+            </div>
+
+            <div>
+              <h1 id="previewNames" class="card-names">陈晨 &amp; 林晓</h1>
+              <div id="previewDivider" class="card-divider" aria-hidden="true"></div>
+            </div>
+
+            <p id="previewMessage" class="card-message"></p>
+
+            <div class="card-info-box">
+              <div class="info-item">
+                <span class="info-label">时间：</span>
+                <span id="previewTime" class="info-value"></span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">地点：</span>
+                <span id="previewLocation" class="info-value"></span>
+              </div>
+            </div>
+
+            <div class="countdown-box" aria-live="polite">
+              <div class="countdown-prefix">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <span id="countdownPrefix">距婚礼还有</span>
+              </div>
+              <div id="countdownValue" class="countdown-value">-- 天 -- 小时 -- 分钟</div>
+            </div>
+
+            <footer class="card-footer">
+              <div id="previewFooterNote" class="footer-note">敬备喜筵 · 恭候光临 · 请电话或微信联系确认</div>
+              <div id="previewContact" class="footer-contact"></div>
+            </footer>
+          </div>
+        </article>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="action-bar">
+        <button type="button" id="btnDownloadPng" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          下载请帖图片 PNG
+        </button>
+        <button type="button" id="btnCopyText" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          复制邀请文字
+        </button>
+      </div>
+
+      <!-- 可展开查看的微信邀请文字预览 -->
+      <details class="wechat-preview">
+        <summary>查看生成的微信邀请文字预览</summary>
+        <pre id="wechatTextPreview"></pre>
+      </details>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* 3 套模板配置 */
+      const TEMPLATES = {
+        "chinese-red": {
+          id: "chinese-red",
+          label: "婚礼中式红",
+          eventType: "婚礼",
+          nameFieldLabel: "新人姓名",
+          topTag: "良辰美景 · 佳偶天成",
+          subtitle: "诚挚邀请 · 婚礼喜宴",
+          footerNote: "敬备喜筵 · 恭候光临 · 请电话或微信联系确认",
+          wechatTitle: "【婚礼喜宴邀请】",
+          decorSvg: `
+            <svg width="100%" height="100%" viewBox="0 0 355 660" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="redPattern" width="36" height="36" patternUnits="userSpaceOnUse">
+                  <path d="M18 2 L34 18 L18 34 L2 18 Z" fill="none" stroke="#f0c878" stroke-opacity="0.07" stroke-width="1"/>
+                  <circle cx="18" cy="18" r="2.2" fill="#f0c878" fill-opacity="0.06"/>
+                </pattern>
+              </defs>
+              <rect width="355" height="660" fill="url(#redPattern)"/>
+              <!-- 双层烫金边框 -->
+              <rect x="12" y="12" width="331" height="636" rx="18" fill="none" stroke="#e9c171" stroke-opacity="0.72" stroke-width="1.6"/>
+              <rect x="19" y="19" width="317" height="622" rx="13" fill="none" stroke="#e9c171" stroke-opacity="0.38" stroke-width="1"/>
+              <!-- 四角中式回纹角花 -->
+              <g stroke="#f2cf84" stroke-width="1.8" fill="none" stroke-opacity="0.88">
+                <path d="M24 52 V24 H52 M24 38 H38 V24"/>
+                <path d="M331 52 V24 H303 M331 38 H317 V24"/>
+                <path d="M24 608 V636 H52 M24 622 H38 V636"/>
+                <path d="M331 608 V636 H303 M331 622 H317 V636"/>
+              </g>
+            </svg>
+          `,
+          emblemSvg: `
+            <svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="32" r="29" fill="rgba(242,203,121,0.12)" stroke="#f2cf84" stroke-width="1.6"/>
+              <circle cx="32" cy="32" r="24" fill="none" stroke="#f2cf84" stroke-width="0.9" stroke-dasharray="3 2.5"/>
+              <text x="32" y="42" text-anchor="middle" fill="#ffe6a8" font-size="28" font-weight="700" font-family="Songti SC, STSong, SimSun, serif">囍</text>
+            </svg>
+          `,
+          dividerSvg: `
+            <svg width="130" height="16" viewBox="0 0 130 16" xmlns="http://www.w3.org/2000/svg">
+              <line x1="6" y1="8" x2="48" y2="8" stroke="#e9c171" stroke-opacity="0.65" stroke-width="1"/>
+              <polygon points="65,2 72,8 65,14 58,8" fill="#f2cf84"/>
+              <line x1="82" y1="8" x2="124" y2="8" stroke="#e9c171" stroke-opacity="0.65" stroke-width="1"/>
+            </svg>
+          `
+        },
+
+        "western-white": {
+          id: "western-white",
+          label: "婚礼西式白",
+          eventType: "婚礼",
+          nameFieldLabel: "新人姓名",
+          topTag: "WEDDING INVITATION",
+          subtitle: "执子之手 · 与子偕老",
+          footerNote: "SAVE THE DATE · 诚邀莅临 · 请电话或微信联系确认",
+          wechatTitle: "【婚礼诚挚邀请】",
+          decorSvg: `
+            <svg width="100%" height="100%" viewBox="0 0 355 660" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- 香槟金拱门线框 -->
+              <path d="M16 125 C16 42, 339 42, 339 125 L339 642 L16 642 Z" fill="none" stroke="#c8a86a" stroke-opacity="0.58" stroke-width="1.4"/>
+              <path d="M23 130 C23 53, 332 53, 332 130 L332 635 L23 635 Z" fill="none" stroke="#c8a86a" stroke-opacity="0.32" stroke-width="0.9"/>
+              <!-- 底部左右橄榄叶点缀 -->
+              <g fill="#c8a86a" fill-opacity="0.28">
+                <ellipse cx="42" cy="616" rx="10" ry="4" transform="rotate(-28 42 616)"/>
+                <ellipse cx="58" cy="622" rx="9" ry="3.5" transform="rotate(-12 58 622)"/>
+                <ellipse cx="313" cy="616" rx="10" ry="4" transform="rotate(28 313 616)"/>
+                <ellipse cx="297" cy="622" rx="9" ry="3.5" transform="rotate(12 297 622)"/>
+              </g>
+            </svg>
+          `,
+          emblemSvg: `
+            <svg width="68" height="68" viewBox="0 0 68 68" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="34" cy="34" r="24" fill="none" stroke="#c5a15c" stroke-width="1.2"/>
+              <circle cx="34" cy="34" r="20" fill="none" stroke="#d8be8a" stroke-width="0.8" stroke-dasharray="2 3"/>
+              <!-- 简约双环戒与小叶 -->
+              <circle cx="29" cy="35" r="7.5" fill="none" stroke="#b68f48" stroke-width="1.6"/>
+              <circle cx="39" cy="35" r="7.5" fill="none" stroke="#b68f48" stroke-width="1.6"/>
+              <path d="M34 15 L36 20 L34 22 L32 20 Z" fill="#c5a15c"/>
+            </svg>
+          `,
+          dividerSvg: `
+            <svg width="130" height="16" viewBox="0 0 130 16" xmlns="http://www.w3.org/2000/svg">
+              <line x1="8" y1="8" x2="50" y2="8" stroke="#c8a86a" stroke-width="1"/>
+              <circle cx="65" cy="8" r="3" fill="none" stroke="#b68f48" stroke-width="1.3"/>
+              <circle cx="56" cy="8" r="1.4" fill="#c8a86a"/>
+              <circle cx="74" cy="8" r="1.4" fill="#c8a86a"/>
+              <line x1="80" y1="8" x2="122" y2="8" stroke="#c8a86a" stroke-width="1"/>
+            </svg>
+          `
+        },
+
+        "birthday-color": {
+          id: "birthday-color",
+          label: "生日彩色",
+          eventType: "生日",
+          nameFieldLabel: "寿星姓名",
+          topTag: "HAPPY BIRTHDAY PARTY",
+          subtitle: "岁岁常欢愉 · 生日派对邀请",
+          footerNote: "诚邀共庆生辰 · 请电话或微信联系确认",
+          wechatTitle: "【生日派对邀请】",
+          decorSvg: `
+            <svg width="100%" height="100%" viewBox="0 0 355 660" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- 顶部彩色三角拉旗 -->
+              <path d="M0 16 Q177 56 355 16" fill="none" stroke="#ffb830" stroke-width="1.6" stroke-opacity="0.7"/>
+              <polygon points="18,22 44,28 28,50" fill="#ff6b8b" fill-opacity="0.88"/>
+              <polygon points="62,31 90,35 74,58" fill="#ffb830" fill-opacity="0.88"/>
+              <polygon points="110,37 138,40 123,62" fill="#36c9a4" fill-opacity="0.88"/>
+              <polygon points="217,40 245,37 232,62" fill="#4da6ff" fill-opacity="0.88"/>
+              <polygon points="265,35 293,31 281,58" fill="#9b6bff" fill-opacity="0.88"/>
+              <polygon points="311,28 337,22 327,50" fill="#ff6b8b" fill-opacity="0.88"/>
+              <!-- 缤纷五彩纸屑与星点 -->
+              <circle cx="34" cy="112" r="5" fill="#ffb830" fill-opacity="0.55"/>
+              <circle cx="322" cy="126" r="6" fill="#ff6b8b" fill-opacity="0.45"/>
+              <rect x="28" y="240" width="9" height="9" rx="2" transform="rotate(24 28 240)" fill="#36c9a4" fill-opacity="0.5"/>
+              <rect x="318" y="275" width="9" height="9" rx="2" transform="rotate(-18 318 275)" fill="#4da6ff" fill-opacity="0.5"/>
+              <circle cx="42" cy="548" r="5.5" fill="#9b6bff" fill-opacity="0.42"/>
+              <circle cx="316" cy="560" r="5" fill="#ffb830" fill-opacity="0.55"/>
+              <!-- 柔和虚线边框 -->
+              <rect x="13" y="13" width="329" height="634" rx="22" fill="none" stroke="#ff9aa2" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="7 5"/>
+            </svg>
+          `,
+          emblemSvg: `
+            <svg width="66" height="66" viewBox="0 0 66 66" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="33" cy="33" r="30" fill="rgba(255, 184, 48, 0.16)" stroke="#ff8fa3" stroke-width="1.5"/>
+              <!-- 生日蛋糕矢量图 -->
+              <rect x="18" y="34" width="30" height="15" rx="4" fill="#ff7597"/>
+              <path d="M18 38 Q23 42 28 38 T38 38 T48 38" fill="none" stroke="#fff6e8" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="22" y="25" width="22" height="9" rx="3" fill="#ffbe44"/>
+              <rect x="31.5" y="17" width="3" height="8" rx="1" fill="#4da6ff"/>
+              <path d="M33 10 C35.5 13 35.5 16 33 17 C30.5 16 30.5 13 33 10 Z" fill="#ff5e3a"/>
+            </svg>
+          `,
+          dividerSvg: `
+            <svg width="130" height="16" viewBox="0 0 130 16" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="8" r="3.2" fill="#ff6b8b"/>
+              <circle cx="48" cy="8" r="3.2" fill="#ffb830"/>
+              <circle cx="65" cy="8" r="4.2" fill="#36c9a4"/>
+              <circle cx="82" cy="8" r="3.2" fill="#4da6ff"/>
+              <circle cx="98" cy="8" r="3.2" fill="#9b6bff"/>
+            </svg>
+          `
+        }
+      };
+
+      /* 状态与 DOM 引用 */
+      let currentTemplateId = "chinese-red";
+      let countdownTimer = null;
+      let minuteAlignTimeout = null;
+      let toastTimer = null;
+
+      const els = {
+        tplButtons: Array.from(document.querySelectorAll(".tpl-btn")),
+        labelNames: document.getElementById("labelNames"),
+        inputNames: document.getElementById("inputNames"),
+        inputDateTime: document.getElementById("inputDateTime"),
+        inputLocation: document.getElementById("inputLocation"),
+        inputMessage: document.getElementById("inputMessage"),
+        inputContactName: document.getElementById("inputContactName"),
+        inputContactInfo: document.getElementById("inputContactInfo"),
+        card: document.getElementById("invitationCard"),
+        decorLayer: document.getElementById("cardDecorLayer"),
+        previewTopTag: document.getElementById("previewTopTag"),
+        previewEmblem: document.getElementById("previewEmblem"),
+        previewSubtitle: document.getElementById("previewSubtitle"),
+        previewNames: document.getElementById("previewNames"),
+        previewDivider: document.getElementById("previewDivider"),
+        previewMessage: document.getElementById("previewMessage"),
+        previewTime: document.getElementById("previewTime"),
+        previewLocation: document.getElementById("previewLocation"),
+        countdownPrefix: document.getElementById("countdownPrefix"),
+        countdownValue: document.getElementById("countdownValue"),
+        previewFooterNote: document.getElementById("previewFooterNote"),
+        previewContact: document.getElementById("previewContact"),
+        wechatTextPreview: document.getElementById("wechatTextPreview"),
+        btnDownloadPng: document.getElementById("btnDownloadPng"),
+        btnCopyText: document.getElementById("btnCopyText"),
+        toast: document.getElementById("toast")
+      };
+
+      /* 工具函数 */
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.toast.classList.remove("show");
+        }, 2400);
+      }
+
+      function parseDateTime(val) {
+        if (!val) return null;
+        // 手动解析 YYYY-MM-DDTHH:mm，避免不同浏览器时区解析差异
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(val);
+        if (!m) return null;
+        return new Date(
+          Number(m[1]),
+          Number(m[2]) - 1,
+          Number(m[3]),
+          Number(m[4]),
+          Number(m[5]),
+          0,
+          0
+        );
+      }
+
+      function formatChineseDateTime(val) {
+        const d = parseDateTime(val);
+        if (!d || isNaN(d.getTime())) return "待定时间";
+        const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        const y = d.getFullYear();
+        const mo = d.getMonth() + 1;
+        const da = d.getDate();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const wd = weekdays[d.getDay()];
+        return `${y}年${mo}月${da}日 ${wd} ${hh}:${mm}`;
+      }
+
+      function getFormData() {
+        return {
+          names: (els.inputNames.value || "").trim() || "未填写姓名",
+          dateTimeRaw: els.inputDateTime.value,
+          dateTimeFormatted: formatChineseDateTime(els.inputDateTime.value),
+          location: (els.inputLocation.value || "").trim() || "地点待定",
+          message: (els.inputMessage.value || "").trim() || "诚挚邀请您莅临现场，共度美好时光。",
+          contactName: (els.inputContactName.value || "").trim(),
+          contactInfo: (els.inputContactInfo.value || "").trim()
+        };
+      }
+
+      function formatContactLine(data) {
+        if (data.contactName && data.contactInfo) {
+          return `联系人：${data.contactName} ｜ ${data.contactInfo}`;
+        }
+        if (data.contactName) return `联系人：${data.contactName}`;
+        if (data.contactInfo) return `联系方式：${data.contactInfo}`;
+        return "请联系主办方确认出席";
+      }
+
+      function computeCountdown(dateTimeRaw, eventType) {
+        const target = parseDateTime(dateTimeRaw);
+        if (!target || isNaN(target.getTime())) {
+          return {
+            prefix: `距${eventType}还有`,
+            text: "请选择有效日期时间"
+          };
+        }
+        const now = new Date();
+        const diffMs = target.getTime() - now.getTime();
+        if (diffMs <= 0) {
+          return {
+            prefix: `${eventType}进行中 / 已圆满举行`,
+            text: eventType === "生日" ? "生日快乐，欢迎莅临！" : "良辰已至，欢迎莅临！"
+          };
+        }
+        const totalMinutes = Math.ceil(diffMs / 60000);
+        const days = Math.floor(totalMinutes / (60 * 24));
+        const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+        const minutes = totalMinutes % 60;
+        return {
+          prefix: `距${eventType}还有`,
+          text: `${days} 天 ${hours} 小时 ${minutes} 分钟`
+        };
+      }
+
+      function buildWechatText(data, tpl) {
+        const contactParts = [];
+        if (data.contactName) contactParts.push(data.contactName);
+        if (data.contactInfo) contactParts.push(data.contactInfo);
+        const contactText = contactParts.length ? contactParts.join(" ") : "请联系本人确认";
+        const hostLabel = tpl.eventType === "生日" ? "寿星" : "新人";
+
+        return [
+          tpl.wechatTitle,
+          `${hostLabel}：${data.names}`,
+          `时间：${data.dateTimeFormatted}`,
+          `地点：${data.location}`,
+          "",
+          data.message,
+          "",
+          `如需确认出席或咨询路线，请直接电话/微信联系：${contactText}`
+        ].join("\n");
+      }
+
+      /* 渲染右侧请帖预览 */
+      function renderPreview(animateTick) {
+        const tpl = TEMPLATES[currentTemplateId];
+        const data = getFormData();
+
+        els.labelNames.textContent = tpl.nameFieldLabel;
+
+        // 切换主题样式类
+        els.card.className = `invitation-card theme-${tpl.id}`;
+        els.decorLayer.innerHTML = tpl.decorSvg;
+        els.previewTopTag.textContent = tpl.topTag;
+        els.previewEmblem.innerHTML = tpl.emblemSvg;
+        els.previewSubtitle.textContent = tpl.subtitle;
+        els.previewNames.textContent = data.names;
+        els.previewDivider.innerHTML = tpl.dividerSvg;
+        els.previewMessage.textContent = data.message;
+        els.previewTime.textContent = data.dateTimeFormatted;
+        els.previewLocation.textContent = data.location;
+        els.previewFooterNote.textContent = tpl.footerNote;
+        els.previewContact.textContent = formatContactLine(data);
+
+        // 更新倒计时
+        const cd = computeCountdown(data.dateTimeRaw, tpl.eventType);
+        els.countdownPrefix.textContent = cd.prefix;
+        els.countdownValue.textContent = cd.text;
+
+        if (animateTick) {
+          els.countdownValue.classList.remove("tick");
+          void els.countdownValue.offsetWidth;
+          els.countdownValue.classList.add("tick");
+          setTimeout(function () {
+            els.countdownValue.classList.remove("tick");
+          }, 260);
+        }
+
+        // 同步微信文案预览
+        els.wechatTextPreview.textContent = buildWechatText(data, tpl);
+      }
+
+      /* 每分钟精准跳动倒计时 */
+      function startCountdownLoop() {
+        clearTimeout(minuteAlignTimeout);
+        clearInterval(countdownTimer);
+
+        const now = new Date();
+        const msUntilNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+
+        minuteAlignTimeout = setTimeout(function () {
+          renderPreview(true);
+          countdownTimer = setInterval(function () {
+            renderPreview(true);
+          }, 60000);
+        }, Math.max(500, msUntilNextMinute));
+      }
+
+      /* 模板切换事件 */
+      els.tplButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const tplId = btn.getAttribute("data-template");
+          if (!TEMPLATES[tplId]) return;
+          currentTemplateId = tplId;
+          els.tplButtons.forEach(function (b) {
+            const isActive = b.getAttribute("data-template") === tplId;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-pressed", String(isActive));
+          });
+          renderPreview(false);
+        });
+      });
+
+      /* 表单实时监听 */
+      [
+        els.inputNames,
+        els.inputDateTime,
+        els.inputLocation,
+        els.inputMessage,
+        els.inputContactName,
+        els.inputContactInfo
+      ].forEach(function (input) {
+        input.addEventListener("input", function () {
+          renderPreview(false);
+        });
+        input.addEventListener("change", function () {
+          renderPreview(false);
+        });
+      });
+
+      /* 复制邀请文字（兼容 file:// 协议的降级兜底） */
+      function fallbackCopyText(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      els.btnCopyText.addEventListener("click", function () {
+        const tpl = TEMPLATES[currentTemplateId];
+        const data = getFormData();
+        const text = buildWechatText(data, tpl);
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            function () {
+              showToast("已复制邀请文字，可直接粘贴到微信");
+            },
+            function () {
+              const ok = fallbackCopyText(text);
+              showToast(ok ? "已复制邀请文字，可直接粘贴到微信" : "复制失败，请展开下方预览手动复制");
+            }
+          );
+        } else {
+          const ok = fallbackCopyText(text);
+          showToast(ok ? "已复制邀请文字，可直接粘贴到微信" : "复制失败，请展开下方预览手动复制");
+        }
+      });
+
+      /* ==================== 纯 Canvas 2D 高清 PNG 绘制导出 ==================== */
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const lines = [];
+        const paragraphs = String(text || "").split(/\r?\n/);
+        paragraphs.forEach(function (para) {
+          if (!para) {
+            lines.push("");
+            return;
+          }
+          let line = "";
+          for (let i = 0; i < para.length; i++) {
+            const ch = para[i];
+            const testLine = line + ch;
+            if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+              lines.push(line);
+              line = ch;
+            } else {
+              line = testLine;
+            }
+          }
+          if (line) lines.push(line);
+        });
+        return lines;
+      }
+
+      function renderInvitationToCanvas() {
+        const W = 750;
+        const H = 1334;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        const tpl = TEMPLATES[currentTemplateId];
+        const data = getFormData();
+        const cd = computeCountdown(data.dateTimeRaw, tpl.eventType);
+        const contactLine = formatContactLine(data);
+
+        const serifFont = '"Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", Georgia, serif';
+        const sansFont = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+        const baseFont = tpl.id === "birthday-color" ? sansFont : serifFont;
+
+        // 1. 绘制背景与主题装饰
+        if (tpl.id === "chinese-red") {
+          const bgGrad = ctx.createLinearGradient(0, 0, W * 0.2, H);
+          bgGrad.addColorStop(0, "#9d151b");
+          bgGrad.addColorStop(0.52, "#7d0d13");
+          bgGrad.addColorStop(1, "#5c080c");
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          // 顶光晕
+          const radGrad = ctx.createRadialGradient(W / 2, 240, 20, W / 2, 240, 460);
+          radGrad.addColorStop(0, "rgba(218, 52, 52, 0.5)");
+          radGrad.addColorStop(1, "rgba(218, 52, 52, 0)");
+          ctx.fillStyle = radGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          // 菱形暗纹
+          ctx.strokeStyle = "rgba(240, 200, 120, 0.08)";
+          ctx.lineWidth = 1.5;
+          for (let y = 0; y < H; y += 72) {
+            for (let x = 0; x < W; x += 72) {
+              ctx.beginPath();
+              ctx.moveTo(x + 36, y + 6);
+              ctx.lineTo(x + 66, y + 36);
+              ctx.lineTo(x + 36, y + 66);
+              ctx.lineTo(x + 6, y + 36);
+              ctx.closePath();
+              ctx.stroke();
+            }
+          }
+
+          // 双层烫金框
+          drawRoundedRect(ctx, 26, 26, W - 52, H - 52, 34);
+          ctx.strokeStyle = "rgba(233, 193, 113, 0.78)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          drawRoundedRect(ctx, 40, 40, W - 80, H - 80, 24);
+          ctx.strokeStyle = "rgba(233, 193, 113, 0.42)";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          // 四角中式回纹
+          ctx.strokeStyle = "rgba(242, 207, 132, 0.9)";
+          ctx.lineWidth = 3.2;
+          const corners = [
+            [52, 52, 1, 1],
+            [W - 52, 52, -1, 1],
+            [52, H - 52, 1, -1],
+            [W - 52, H - 52, -1, -1]
+          ];
+          corners.forEach(function (c) {
+            const cx = c[0], cy = c[1], sx = c[2], sy = c[3];
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 54 * sy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx + 54 * sx, cy);
+            ctx.moveTo(cx, cy + 28 * sy);
+            ctx.lineTo(cx + 28 * sx, cy + 28 * sy);
+            ctx.lineTo(cx + 28 * sx, cy);
+            ctx.stroke();
+          });
+        } else if (tpl.id === "western-white") {
+          const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+          bgGrad.addColorStop(0, "#ffffff");
+          bgGrad.addColorStop(0.55, "#faf6ef");
+          bgGrad.addColorStop(1, "#f2eadf");
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          // 香槟金拱门线框
+          ctx.strokeStyle = "rgba(200, 168, 106, 0.68)";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(34, 240);
+          ctx.bezierCurveTo(34, 70, W - 34, 70, W - 34, 240);
+          ctx.lineTo(W - 34, H - 36);
+          ctx.lineTo(34, H - 36);
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(200, 168, 106, 0.36)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(48, 250);
+          ctx.bezierCurveTo(48, 92, W - 48, 92, W - 48, 250);
+          ctx.lineTo(W - 48, H - 50);
+          ctx.lineTo(48, H - 50);
+          ctx.closePath();
+          ctx.stroke();
+        } else {
+          // 生日彩色
+          const bgGrad = ctx.createLinearGradient(0, 0, W * 0.3, H);
+          bgGrad.addColorStop(0, "#fffcf6");
+          bgGrad.addColorStop(0.55, "#fff4e8");
+          bgGrad.addColorStop(1, "#fef5fb");
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
+
+          // 柔和彩色光斑
+          const spots = [
+            [90, 180, 240, "rgba(255, 118, 151, 0.16)"],
+            [660, 230, 240, "rgba(77, 166, 255, 0.16)"],
+            [610, 1100, 260, "rgba(54, 201, 164, 0.16)"]
+          ];
+          spots.forEach(function (s) {
+            const g = ctx.createRadialGradient(s[0], s[1], 10, s[0], s[1], s[2]);
+            g.addColorStop(0, s[3]);
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+          });
+
+          // 虚线边框
+          ctx.save();
+          ctx.setLineDash([14, 10]);
+          drawRoundedRect(ctx, 28, 28, W - 56, H - 56, 40);
+          ctx.strokeStyle = "rgba(255, 154, 162, 0.52)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+
+          // 顶部彩色拉旗
+          ctx.strokeStyle = "rgba(255, 184, 48, 0.75)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 34);
+          ctx.quadraticCurveTo(W / 2, 110, W, 34);
+          ctx.stroke();
+
+          const flags = [
+            [[36, 44], [90, 56], [56, 100], "#ff6b8b"],
+            [[126, 62], [184, 70], [150, 116], "#ffb830"],
+            [[224, 74], [282, 80], [250, 124], "#36c9a4"],
+            [[468, 80], [526, 74], [500, 124], "#4da6ff"],
+            [[566, 70], [624, 62], [600, 116], "#9b6bff"],
+            [[660, 56], [714, 44], [694, 100], "#ff6b8b"]
+          ];
+          flags.forEach(function (f) {
+            ctx.fillStyle = f[3];
+            ctx.beginPath();
+            ctx.moveTo(f[0][0], f[0][1]);
+            ctx.lineTo(f[1][0], f[1][1]);
+            ctx.lineTo(f[2][0], f[2][1]);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // 纸屑点缀
+          const confetti = [
+            [72, 230, 10, "#ffb830"],
+            [682, 260, 12, "#ff6b8b"],
+            [68, 520, 10, "#36c9a4"],
+            [676, 560, 11, "#4da6ff"],
+            [86, 1100, 11, "#9b6bff"],
+            [666, 1120, 10, "#ffb830"]
+          ];
+          confetti.forEach(function (c) {
+            ctx.fillStyle = c[3];
+            ctx.globalAlpha = 0.52;
+            ctx.beginPath();
+            ctx.arc(c[0], c[1], c[2], 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          });
+        }
+
+        // 2. 顶部标签
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `600 22px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#e9c578" : (tpl.id === "western-white" ? "#a6854c" : "#ff5c8a");
+        ctx.fillText(tpl.topTag, W / 2, 138);
+
+        // 3. 主题徽章
+        const emblemY = 236;
+        if (tpl.id === "chinese-red") {
+          ctx.beginPath();
+          ctx.arc(W / 2, emblemY, 62, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(242, 203, 121, 0.13)";
+          ctx.fill();
+          ctx.strokeStyle = "#f2cf84";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.arc(W / 2, emblemY, 51, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(242, 203, 121, 0.85)";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.font = `700 58px ${serifFont}`;
+          ctx.fillStyle = "#ffe6a8";
+          ctx.fillText("囍", W / 2, emblemY + 3);
+        } else if (tpl.id === "western-white") {
+          ctx.beginPath();
+          ctx.arc(W / 2, emblemY, 54, 0, Math.PI * 2);
+          ctx.strokeStyle = "#c5a15c";
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(W / 2 - 12, emblemY + 2, 18, 0, Math.PI * 2);
+          ctx.strokeStyle = "#b68f48";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(W / 2 + 12, emblemY + 2, 18, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(W / 2, emblemY, 60, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 184, 48, 0.18)";
+          ctx.fill();
+          ctx.strokeStyle = "#ff8fa3";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // 蛋糕主体
+          drawRoundedRect(ctx, W / 2 - 34, emblemY + 2, 68, 30, 8);
+          ctx.fillStyle = "#ff7597";
+          ctx.fill();
+          drawRoundedRect(ctx, W / 2 - 24, emblemY - 16, 48, 18, 6);
+          ctx.fillStyle = "#ffbe44";
+          ctx.fill();
+          ctx.fillStyle = "#4da6ff";
+          ctx.fillRect(W / 2 - 3, emblemY - 32, 6, 16);
+          ctx.fillStyle = "#ff5e3a";
+          ctx.beginPath();
+          ctx.arc(W / 2, emblemY - 38, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. 副标题
+        ctx.font = `600 26px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#f5d386" : (tpl.id === "western-white" ? "#9e7e46" : "#ff8c24");
+        ctx.fillText(tpl.subtitle, W / 2, 338);
+
+        // 5. 新人 / 寿星姓名（自动换行防溢出）
+        ctx.font = `700 62px ${baseFont}`;
+        const nameLines = wrapCanvasText(ctx, data.names, 600);
+        if (tpl.id === "birthday-color") {
+          const nameGrad = ctx.createLinearGradient(180, 0, 570, 0);
+          nameGrad.addColorStop(0, "#ff547d");
+          nameGrad.addColorStop(0.5, "#ff9924");
+          nameGrad.addColorStop(1, "#2db894");
+          ctx.fillStyle = nameGrad;
+        } else {
+          ctx.fillStyle = tpl.id === "chinese-red" ? "#fff3d1" : "#3a3027";
+        }
+
+        let cursorY = 424;
+        nameLines.slice(0, 2).forEach(function (line, idx) {
+          ctx.fillText(line, W / 2, cursorY + idx * 72);
+        });
+        cursorY += Math.max(1, Math.min(nameLines.length, 2)) * 72 - 12;
+
+        // 分隔装饰
+        if (tpl.id === "chinese-red") {
+          ctx.strokeStyle = "rgba(233, 193, 113, 0.7)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 120, cursorY);
+          ctx.lineTo(W / 2 - 24, cursorY);
+          ctx.moveTo(W / 2 + 24, cursorY);
+          ctx.lineTo(W / 2 + 120, cursorY);
+          ctx.stroke();
+          ctx.fillStyle = "#f2cf84";
+          ctx.beginPath();
+          ctx.moveTo(W / 2, cursorY - 10);
+          ctx.lineTo(W / 2 + 10, cursorY);
+          ctx.lineTo(W / 2, cursorY + 10);
+          ctx.lineTo(W / 2 - 10, cursorY);
+          ctx.closePath();
+          ctx.fill();
+        } else if (tpl.id === "western-white") {
+          ctx.strokeStyle = "#c8a86a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 120, cursorY);
+          ctx.lineTo(W / 2 - 22, cursorY);
+          ctx.moveTo(W / 2 + 22, cursorY);
+          ctx.lineTo(W / 2 + 120, cursorY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(W / 2, cursorY, 6, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          const dots = ["#ff6b8b", "#ffb830", "#36c9a4", "#4da6ff", "#9b6bff"];
+          dots.forEach(function (color, i) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(W / 2 + (i - 2) * 32, cursorY, i === 2 ? 7 : 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // 6. 邀请语
+        cursorY += 54;
+        ctx.font = `400 28px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#fae8c3" : (tpl.id === "western-white" ? "#5b4f44" : "#53465c");
+        const msgLines = wrapCanvasText(ctx, data.message, 580).slice(0, 5);
+        msgLines.forEach(function (line, i) {
+          ctx.fillText(line, W / 2, cursorY + i * 48);
+        });
+
+        // 7. 时间与地点信息卡片
+        const infoBoxY = 795;
+        const infoBoxH = 176;
+        drawRoundedRect(ctx, 68, infoBoxY, W - 136, infoBoxH, 24);
+        if (tpl.id === "chinese-red") {
+          ctx.fillStyle = "rgba(66, 5, 8, 0.45)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(240, 200, 120, 0.48)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (tpl.id === "western-white") {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(186, 152, 92, 0.48)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+          ctx.fill();
+          ctx.strokeStyle = "#ffe0b5";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        ctx.textAlign = "left";
+        const labelColor = tpl.id === "chinese-red" ? "#f2cb79" : (tpl.id === "western-white" ? "#9e7c40" : "#ff5c8a");
+        const valColor = tpl.id === "chinese-red" ? "#fdf0d5" : (tpl.id === "western-white" ? "#463b31" : "#44374c");
+
+        ctx.font = `700 26px ${baseFont}`;
+        ctx.fillStyle = labelColor;
+        ctx.fillText("时间：", 100, infoBoxY + 56);
+        ctx.font = `400 26px ${baseFont}`;
+        ctx.fillStyle = valColor;
+        ctx.fillText(data.dateTimeFormatted, 182, infoBoxY + 56);
+
+        ctx.font = `700 26px ${baseFont}`;
+        ctx.fillStyle = labelColor;
+        ctx.fillText("地点：", 100, infoBoxY + 118);
+        ctx.font = `400 26px ${baseFont}`;
+        ctx.fillStyle = valColor;
+        const locLines = wrapCanvasText(ctx, data.location, 468).slice(0, 2);
+        locLines.forEach(function (line, i) {
+          ctx.fillText(line, 182, infoBoxY + 118 + i * 34);
+        });
+
+        // 8. 倒计时卡片
+        const cdY = 1002;
+        const cdH = 128;
+        drawRoundedRect(ctx, 68, cdY, W - 136, cdH, 24);
+        if (tpl.id === "chinese-red") {
+          ctx.fillStyle = "rgba(242, 203, 121, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(242, 203, 121, 0.5)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (tpl.id === "western-white") {
+          ctx.fillStyle = "rgba(186, 152, 92, 0.11)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(186, 152, 92, 0.4)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(255, 148, 162, 0.14)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 128, 148, 0.42)";
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+        }
+
+        ctx.textAlign = "center";
+        ctx.font = `600 24px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#f5d790" : (tpl.id === "western-white" ? "#8b6d3b" : "#e34a78");
+        ctx.fillText(cd.prefix, W / 2, cdY + 42);
+
+        ctx.font = `700 36px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#ffe9b2" : (tpl.id === "western-white" ? "#6b522a" : "#d93b69");
+        ctx.fillText(cd.text, W / 2, cdY + 90);
+
+        // 9. 底部虚线与回执联系方式
+        ctx.save();
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = tpl.id === "chinese-red"
+          ? "rgba(242, 203, 121, 0.42)"
+          : (tpl.id === "western-white" ? "rgba(186, 152, 92, 0.45)" : "rgba(255, 138, 114, 0.5)");
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(80, 1168);
+        ctx.lineTo(W - 80, 1168);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = `400 21px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#f1d392" : (tpl.id === "western-white" ? "#7a6a58" : "#786284");
+        ctx.fillText(tpl.footerNote, W / 2, 1206);
+
+        ctx.font = `700 25px ${baseFont}`;
+        ctx.fillStyle = tpl.id === "chinese-red" ? "#fff0cc" : (tpl.id === "western-white" ? "#4a3f35" : "#4a3854");
+        ctx.fillText(contactLine, W / 2, 1248);
+
+        return canvas;
+      }
+
+      els.btnDownloadPng.addEventListener("click", function () {
+        try {
+          const canvas = renderInvitationToCanvas();
+          const tpl = TEMPLATES[currentTemplateId];
+          const data = getFormData();
+          const safeName = data.names.replace(/[\\/:*?"<>|]/g, "").slice(0, 24) || "电子请帖";
+          const fileName = `电子请帖-${safeName}-${tpl.label}.png`;
+
+          if (typeof canvas.toBlob === "function") {
+            canvas.toBlob(function (blob) {
+              if (!blob) {
+                triggerDataUrlDownload(canvas, fileName);
+                return;
+              }
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = fileName;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(function () {
+                URL.revokeObjectURL(url);
+              }, 1500);
+              showToast("已生成高清请帖 PNG 并开始下载");
+            }, "image/png");
+          } else {
+            triggerDataUrlDownload(canvas, fileName);
+          }
+        } catch (err) {
+          showToast("图片导出失败，请重试");
+        }
+      });
+
+      function triggerDataUrlDownload(canvas, fileName) {
+        const dataUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("已生成高清请帖 PNG 并开始下载");
+      }
+
+      /* 初始化 */
+      renderPreview(false);
+      startCountdownLoop();
+    })();
+  </script>
+</body>
+</html>
