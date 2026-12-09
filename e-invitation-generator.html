@@ -93,6 +93,7 @@
 
     /* 左侧编辑表单 */
     .editor-panel {
+      min-width: 0;
       background: var(--panel-bg);
       border: 1px solid var(--border-soft);
       border-radius: 20px;
@@ -197,7 +198,7 @@
 
     .form-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
     }
 
@@ -248,6 +249,7 @@
 
     /* 右侧预览舞台 */
     .preview-stage {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -255,8 +257,8 @@
     }
 
     .phone-frame {
-      width: 375px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 375px;
       padding: 10px;
       background: #23201e;
       border-radius: 40px;
@@ -615,10 +617,10 @@
 
     /* 底部操作按钮组 */
     .action-bar {
-      width: 375px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 375px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 12px;
     }
 
@@ -666,8 +668,8 @@
 
     /* 复制文字预览小抽屉（可选查看） */
     .wechat-preview {
-      width: 375px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 375px;
       background: rgba(255, 255, 255, 0.85);
       border: 1px solid var(--border-soft);
       border-radius: 14px;
@@ -724,7 +726,7 @@
     /* 移动端自适应 */
     @media (max-width: 900px) {
       .workspace {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         padding: 16px 14px 36px;
         gap: 20px;
       }
