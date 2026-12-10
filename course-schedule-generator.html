@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>课程表生成器</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --primary: #3b5bdb;
+      --primary-hover: #364fc7;
+      --primary-soft: #eef2ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+      --hour-height: 62px;
+      --time-col-width: 60px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b5bdb, #5c7cfa);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59, 91, 219, 0.25);
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .schedule-title-input {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 2px 6px;
+      margin-left: -6px;
+      border-radius: 6px;
+      width: 100%;
+      max-width: 320px;
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .schedule-title-input:hover {
+      background: var(--surface-muted);
+      border-color: var(--border);
+    }
+
+    .schedule-title-input:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.12);
+    }
+
+    .privacy-badge {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 1px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    .btn:hover {
+      background: var(--surface-muted);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-soft);
+      border-color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      min-height: 30px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Main layout */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Sidebar Form */
+    .sidebar {
+      position: sticky;
+      top: 76px;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mobile-toggle-btn {
+      display: none;
+    }
+
+    .sidebar-body {
+      padding: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-label .req {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    .form-hint {
+      font-weight: 400;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .input {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.12);
+    }
+
+    /* Day pills */
+    .day-pills {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-pill {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 7px 0;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .day-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .day-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(59, 91, 219, 0.25);
+    }
+
+    /* Time presets */
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-sep {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Color picker */
+    .color-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s;
+      padding: 0;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .color-swatch.active {
+      border-color: var(--text);
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2px #fff inset;
+    }
+
+    .color-auto-btn {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .color-auto-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .form-warning {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .form-warning.show {
+      display: block;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Schedule Main Area */
+    .schedule-card {
+      overflow: hidden;
+    }
+
+    .schedule-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fff;
+    }
+
+    .schedule-stats {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .mobile-view-switch {
+      display: none;
+    }
+
+    /* Print-only header */
+    .print-header {
+      display: none;
+    }
+
+    /* Week Grid View */
+    .week-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #fff;
+    }
+
+    .week-grid-container {
+      min-width: 680px;
+      padding: 12px 14px 18px;
+    }
+
+    .week-header {
+      display: grid;
+      grid-template-columns: var(--time-col-width) repeat(var(--day-count, 5), 1fr);
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 4px;
+    }
+
+    .week-header-cell {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 4px 2px;
+      border-radius: 6px;
+    }
+
+    .week-header-cell.is-today {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .week-header-time {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .week-body {
+      display: grid;
+      grid-template-columns: var(--time-col-width) repeat(var(--day-count, 5), 1fr);
+      position: relative;
+    }
+
+    .time-axis {
+      position: relative;
+      border-right: 1px solid var(--border);
+    }
+
+    .time-label {
+      position: absolute;
+      left: 0;
+      right: 8px;
+      text-align: right;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      transform: translateY(-50%);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    .day-column {
+      position: relative;
+      border-right: 1px solid #f1f5f9;
+      background-image: linear-gradient(to bottom, #eef2f7 1px, transparent 1px);
+      background-size: 100% var(--hour-height);
+    }
+
+    .day-column:last-child {
+      border-right: none;
+    }
+
+    .day-column.is-today {
+      background-color: rgba(59, 91, 219, 0.02);
+    }
+
+    /* Course Block in Week Grid */
+    .course-block {
+      position: absolute;
+      border-radius: 8px;
+      padding: 5px 7px;
+      overflow: hidden;
+      cursor: pointer;
+      border-left: 3.5px solid var(--c-accent);
+      background: var(--c-bg);
+      color: var(--c-text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 2;
+    }
+
+    .course-block:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+      z-index: 10;
+    }
+
+    .course-block.editing {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+      z-index: 12;
+    }
+
+    .cb-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .cb-meta {
+      font-size: 11px;
+      line-height: 1.25;
+      opacity: 0.86;
+      word-break: break-word;
+    }
+
+    .cb-room {
+      font-weight: 600;
+    }
+
+    /* Empty state */
+    .empty-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      padding: 24px;
+      text-align: center;
+      z-index: 5;
+    }
+
+    .empty-box {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 22px 26px;
+      max-width: 340px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .empty-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0 0 14px;
+    }
+
+    /* Mobile Day View */
+    .mobile-day-view {
+      display: none;
+      padding: 12px 14px 18px;
+      background: #fff;
+    }
+
+    .mobile-day-tabs {
+      display: grid;
+      grid-template-columns: repeat(var(--day-count, 5), 1fr);
+      gap: 5px;
+      margin-bottom: 14px;
+    }
+
+    .mobile-day-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 8px 2px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      position: relative;
+    }
+
+    .mobile-day-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .mobile-day-tab .dot {
+      display: block;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--primary);
+      margin: 3px auto 0;
+      opacity: 0;
+    }
+
+    .mobile-day-tab.has-class .dot {
+      opacity: 1;
+    }
+
+    .mobile-day-tab.active .dot {
+      background: #fff;
+    }
+
+    .mobile-day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-course-card {
+      border-radius: 10px;
+      padding: 12px 14px;
+      border-left: 4px solid var(--c-accent);
+      background: var(--c-bg);
+      color: var(--c-text);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .mcc-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mcc-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .mcc-info {
+      font-size: 12.5px;
+      opacity: 0.9;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+
+    .mcc-edit-tag {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--c-text);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .mobile-day-empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+      background: var(--surface-muted);
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+    }
+
+    /* Legend bar */
+    .legend-bar {
+      padding: 10px 16px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-muted);
+    }
+
+    .legend-title {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px 12px 32px;
+        gap: 12px;
+      }
+
+      .sidebar {
+        position: static;
+      }
+
+      .mobile-toggle-btn {
+        display: inline-flex;
+      }
+
+      .sidebar.collapsed .sidebar-body {
+        display: none;
+      }
+
+      .topbar {
+        padding: 10px 12px;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .topbar-actions .btn {
+        flex: 1 1 auto;
+        padding: 7px 10px;
+        font-size: 12.5px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .mobile-view-switch {
+        display: inline-flex;
+      }
+
+      .schedule-card[data-mobile-view="day"] .week-scroll {
+        display: none;
+      }
+
+      .schedule-card[data-mobile-view="day"] .mobile-day-view {
+        display: block;
+      }
+
+      .schedule-card[data-mobile-view="week"] .week-scroll {
+        display: block;
+      }
+
+      .schedule-card[data-mobile-view="week"] .mobile-day-view {
+        display: none;
+      }
+    }
+
+    /* Print Styles */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+
+      html, body {
+        background: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .topbar,
+      .sidebar,
+      .schedule-toolbar,
+      .mobile-day-view,
+      .toast,
+      .empty-overlay {
+        display: none !important;
+      }
+
+      .workspace {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+
+      .schedule-card {
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+
+      .print-header {
+        display: flex !important;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0 4px 8px;
+        border-bottom: 1.5px solid #d1d5db;
+        margin-bottom: 6px;
+      }
+
+      .print-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #111827;
+        margin: 0;
+      }
+
+      .print-meta {
+        font-size: 11px;
+        color: #6b7280;
+      }
+
+      .week-scroll {
+        display: block !important;
+        overflow: visible !important;
+      }
+
+      .week-grid-container {
+        min-width: 0 !important;
+        width: 100% !important;
+        padding: 0 !important;
+      }
+
+      :root {
+        --hour-height: 44px;
+      }
+
+      .course-block {
+        box-shadow: none !important;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-left: 3.5px solid var(--c-accent) !important;
+      }
+
+      .legend-bar {
+        background: #fff !important;
+        border-top: 1px solid #e5e7eb !important;
+        padding: 8px 4px 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-icon" aria-hidden="true">课</div>
+      <div class="title-wrap">
+        <input
+          id="scheduleTitle"
+          class="schedule-title-input"
+          type="text"
+          maxlength="32"
+          value="我的每周课程表"
+          aria-label="课程表标题"
+          title="点击修改课程表标题"
+        />
+        <span class="privacy-badge">🔒 数据仅保存于本机浏览器，不上传服务器</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-primary" id="btnExportPng">导出 PNG</button>
+      <button type="button" class="btn" id="btnPrint">打印 / 存PDF</button>
+      <button type="button" class="btn" id="btnLoadSample">示例课表</button>
+      <button type="button" class="btn btn-danger" id="btnClearAll">清空</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左侧/顶部：课程编辑表单 -->
+    <aside class="card sidebar" id="sidebarPanel">
+      <div class="sidebar-header">
+        <h2 class="sidebar-title" id="formHeading">添加课程</h2>
+        <button type="button" class="btn btn-sm mobile-toggle-btn" id="btnToggleForm">收起表单</button>
+      </div>
+      <div class="sidebar-body">
+        <form id="courseForm" autocomplete="off">
+          <div class="form-group">
+            <label class="form-label" for="courseName">
+              <span>课程名称<span class="req">*</span></span>
+            </label>
+            <input
+              id="courseName"
+              class="input"
+              type="text"
+              placeholder="例如：高等数学、大学英语"
+              maxlength="40"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">
+              <span>上课星期<span class="req">*</span></span>
+              <span class="form-hint" id="daySelectHint">可多选批量添加</span>
+            </div>
+            <div class="day-pills" id="dayPills" role="group" aria-label="选择星期"></div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">
+              <span>上课时间<span class="req">*</span></span>
+              <span class="form-hint">可点节次快填</span>
+            </div>
+            <div class="preset-chips" id="presetChips">
+              <button type="button" class="preset-chip" data-start="08:00" data-end="09:40">1-2节 08:00</button>
+              <button type="button" class="preset-chip" data-start="10:00" data-end="11:40">3-4节 10:00</button>
+              <button type="button" class="preset-chip" data-start="14:00" data-end="15:40">5-6节 14:00</button>
+              <button type="button" class="preset-chip" data-start="16:00" data-end="17:40">7-8节 16:00</button>
+              <button type="button" class="preset-chip" data-start="19:00" data-end="20:40">晚课 19:00</button>
+            </div>
+            <div class="time-row">
+              <input id="startTime" class="input" type="time" value="08:00" min="06:00" max="22:50" required aria-label="开始时间" />
+              <span class="time-sep">至</span>
+              <input id="endTime" class="input" type="time" value="09:40" min="06:10" max="23:30" required aria-label="结束时间" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="courseRoom">
+              <span>上课教室</span>
+              <span class="form-hint">选填</span>
+            </label>
+            <input
+              id="courseRoom"
+              class="input"
+              type="text"
+              placeholder="例如：教三 201 / 线上腾讯会议"
+              maxlength="36"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="courseNote">
+              <span>教师 / 备注</span>
+              <span class="form-hint">选填</span>
+            </label>
+            <input
+              id="courseNote"
+              class="input"
+              type="text"
+              placeholder="例如：李老师 · 1-16周"
+              maxlength="40"
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">
+              <span>卡片颜色</span>
+              <span class="form-hint">同名课程默认同色</span>
+            </div>
+            <div class="color-grid" id="colorGrid"></div>
+          </div>
+
+          <div class="form-warning" id="conflictWarning" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="btnSubmit">添加到课表</button>
+            <button type="button" class="btn" id="btnCancelEdit" style="display: none;">取消</button>
+            <button type="button" class="btn btn-danger" id="btnDeleteEdit" style="display: none;">删除</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+
+    <!-- 右侧/下方：一周课程表展示区 -->
+    <section class="card schedule-card" id="scheduleCard" data-mobile-view="day">
+      <div class="print-header">
+        <h1 class="print-title" id="printTitle">我的每周课程表</h1>
+        <span class="print-meta" id="printMeta"></span>
+      </div>
+
+      <div class="schedule-toolbar">
+        <div class="schedule-stats" id="scheduleStats"></div>
+        <div class="toolbar-right">
+          <div class="segmented mobile-view-switch" role="group" aria-label="移动端视图切换">
+            <button type="button" id="btnViewDay" class="active">按天看</button>
+            <button type="button" id="btnViewWeek">整周表</button>
+          </div>
+          <div class="segmented" role="group" aria-label="显示天数切换">
+            <button type="button" id="btnDays5" class="active">周一至五</button>
+            <button type="button" id="btnDays7">含周末</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手机端按天视图 -->
+      <div class="mobile-day-view" id="mobileDayView">
+        <div class="mobile-day-tabs" id="mobileDayTabs"></div>
+        <div class="mobile-day-list" id="mobileDayList"></div>
+      </div>
+
+      <!-- 桌面端 & 手机端整周视图 -->
+      <div class="week-scroll" id="weekScroll">
+        <div class="week-grid-container" id="weekGridContainer">
+          <div class="week-header" id="weekHeader"></div>
+          <div class="week-body" id="weekBody"></div>
+        </div>
+      </div>
+
+      <!-- 课程图例 -->
+      <div class="legend-bar" id="legendBar" style="display: none;"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'local_course_schedule_v1';
+      const DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+      // 12套高对比度、清晰易读的彩色配色方案
+      const PALETTE = [
+        { id: 'sky',      name: '晴空蓝', bg: '#e7f5ff', accent: '#228be6', text: '#144272' },
+        { id: 'mint',     name: '薄荷绿', bg: '#e6fcf5', accent: '#12b886', text: '#0b5345' },
+        { id: 'amber',    name: '琥珀橙', bg: '#fff4e6', accent: '#fd7e14', text: '#7c2d12' },
+        { id: 'lavender', name: '薰衣草', bg: '#f3f0ff', accent: '#7950f2', text: '#3b1d7a' },
+        { id: 'rose',     name: '樱花粉', bg: '#fff0f6', accent: '#e64980', text: '#78173c' },
+        { id: 'teal',     name: '湖水青', bg: '#e3fafc', accent: '#15aabf', text: '#0d4e5a' },
+        { id: 'lime',     name: '青柠绿', bg: '#f4fce3', accent: '#82c91e', text: '#365314' },
+        { id: 'indigo',   name: '靛青蓝', bg: '#edf2ff', accent: '#4c6ef5', text: '#1e3a8a' },
+        { id: 'yellow',   name: '向日葵', bg: '#fff9db', accent: '#fab005', text: '#713f12' },
+        { id: 'coral',    name: '珊瑚红', bg: '#fff5f5', accent: '#fa5252', text: '#7f1d1d' },
+        { id: 'grape',    name: '葡萄紫', bg: '#f8f0fc', accent: '#be4bdb', text: '#581c87' },
+        { id: 'slate',    name: '暖石青', bg: '#f1f5f9', accent: '#64748b', text: '#1e293b' }
+      ];
+
+      // 状态
+      let state = {
+        title: '我的每周课程表',
+        showWeekend: false,
+        courses: []
+      };
+
+      let selectedDays = new Set([0]); // 0=周一 .. 6=周日
+      let selectedColorId = 'auto';
+      let editingId = null;
+      let activeMobileDay = getTodayIndex();
+      let mobileView = 'day'; // 'day' | 'week'
+
+      // DOM 引用
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        scheduleTitle: $('scheduleTitle'),
+        printTitle: $('printTitle'),
+        printMeta: $('printMeta'),
+        btnExportPng: $('btnExportPng'),
+        btnPrint: $('btnPrint'),
+        btnLoadSample: $('btnLoadSample'),
+        btnClearAll: $('btnClearAll'),
+        sidebarPanel: $('sidebarPanel'),
+        btnToggleForm: $('btnToggleForm'),
+        formHeading: $('formHeading'),
+        courseForm: $('courseForm'),
+        courseName: $('courseName'),
+        dayPills: $('dayPills'),
+        daySelectHint: $('daySelectHint'),
+        presetChips: $('presetChips'),
+        startTime: $('startTime'),
+        endTime: $('endTime'),
+        courseRoom: $('courseRoom'),
+        courseNote: $('courseNote'),
+        colorGrid: $('colorGrid'),
+        conflictWarning: $('conflictWarning'),
+        btnSubmit: $('btnSubmit'),
+        btnCancelEdit: $('btnCancelEdit'),
+        btnDeleteEdit: $('btnDeleteEdit'),
+        scheduleCard: $('scheduleCard'),
+        scheduleStats: $('scheduleStats'),
+        btnViewDay: $('btnViewDay'),
+        btnViewWeek: $('btnViewWeek'),
+        btnDays5: $('btnDays5'),
+        btnDays7: $('btnDays7'),
+        mobileDayTabs: $('mobileDayTabs'),
+        mobileDayList: $('mobileDayList'),
+        weekHeader: $('weekHeader'),
+        weekBody: $('weekBody'),
+        legendBar: $('legendBar'),
+        toast: $('toast')
+      };
+
+      function getTodayIndex() {
+        const d = new Date().getDay(); // 0=Sun, 1=Mon..6=Sat
+        return d === 0 ? 6 : d - 1;
+      }
+
+      function timeToMinutes(t) {
+        if (!t || !t.includes(':')) return 0;
+        const [h, m] = t.split(':').map(Number);
+        return h * 60 + m;
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
+      }
+
+      function getColorForCourse(course) {
+        if (course.colorId && course.colorId !== 'auto') {
+          const found = PALETTE.find((p) => p.id === course.colorId);
+          if (found) return found;
+        }
+        const key = (course.name || '').trim();
+        return PALETTE[hashString(key) % PALETTE.length];
+      }
+
+      function uid() {
+        return 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('show');
+        }, 2600);
+      }
+
+      // 本地存储
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.title === 'string' && parsed.title.trim()) {
+              state.title = parsed.title;
+            }
+            if (typeof parsed.showWeekend === 'boolean') {
+              state.showWeekend = parsed.showWeekend;
+            }
+            if (Array.isArray(parsed.courses)) {
+              state.courses = parsed.courses.filter(
+                (c) => c && typeof c.name === 'string' && typeof c.day === 'number' && c.start && c.end
+              );
+            }
+          }
+        } catch (err) {
+          console.warn('读取本地存储失败：', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('本地存储空间不足，未能保存');
+        }
+      }
+
+      // 渲染星期选择器
+      function renderDayPills() {
+        els.dayPills.innerHTML = '';
+        DAYS.forEach((label, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'day-pill' + (selectedDays.has(idx) ? ' active' : '');
+          btn.textContent = label.replace('周', '');
+          btn.title = label;
+          btn.setAttribute('aria-pressed', selectedDays.has(idx) ? 'true' : 'false');
+          btn.addEventListener('click', () => {
+            if (editingId) {
+              selectedDays = new Set([idx]);
+            } else {
+              if (selectedDays.has(idx)) {
+                if (selectedDays.size > 1) selectedDays.delete(idx);
+              } else {
+                selectedDays.add(idx);
+              }
+            }
+            renderDayPills();
+            checkConflictPreview();
+          });
+          els.dayPills.appendChild(btn);
+        });
+      }
+
+      // 渲染颜色选择器
+      function renderColorPicker() {
+        els.colorGrid.innerHTML = '';
+        const autoBtn = document.createElement('button');
+        autoBtn.type = 'button';
+        autoBtn.className = 'color-auto-btn' + (selectedColorId === 'auto' ? ' active' : '');
+        autoBtn.textContent = '自动';
+        autoBtn.title = '按课程名称自动分配颜色';
+        autoBtn.addEventListener('click', () => {
+          selectedColorId = 'auto';
+          renderColorPicker();
+        });
+        els.colorGrid.appendChild(autoBtn);
+
+        PALETTE.forEach((p) => {
+          const sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = 'color-swatch' + (selectedColorId === p.id ? ' active' : '');
+          sw.style.background = p.accent;
+          sw.title = p.name;
+          sw.setAttribute('aria-label', p.name);
+          sw.addEventListener('click', () => {
+            selectedColorId = p.id;
+            renderColorPicker();
+          });
+          els.colorGrid.appendChild(sw);
+        });
+      }
+
+      // 冲突检测预览
+      function checkConflictPreview() {
+        const sMin = timeToMinutes(els.startTime.value);
+        const eMin = timeToMinutes(els.endTime.value);
+        if (eMin <= sMin) {
+          els.conflictWarning.textContent = '结束时间必须晚于开始时间。';
+          els.conflictWarning.classList.add('show');
+          return;
+        }
+        const conflicts = [];
+        selectedDays.forEach((d) => {
+          state.courses.forEach((c) => {
+            if (c.id === editingId) return;
+            if (c.day !== d) return;
+            const cs = timeToMinutes(c.start);
+            const ce = timeToMinutes(c.end);
+            if (sMin < ce && eMin > cs) {
+              conflicts.push(`${DAYS[d]}「${c.name}」(${c.start}-${c.end})`);
+            }
+          });
+        });
+
+        if (conflicts.length > 0) {
+          els.conflictWarning.textContent = '提示：与 ' + conflicts.slice(0, 2).join('、') + (conflicts.length > 2 ? ' 等' : '') + ' 时间重叠，添加后将自动并排显示。';
+          els.conflictWarning.classList.add('show');
+        } else {
+          els.conflictWarning.classList.remove('show');
+        }
+      }
+
+      // 计算时间轴起止小时
+      function computeHourRange() {
+        let minH = 8;
+        let maxH = 21;
+        state.courses.forEach((c) => {
+          const s = Math.floor(timeToMinutes(c.start) / 60);
+          const e = Math.ceil(timeToMinutes(c.end) / 60);
+          if (s < minH) minH = Math.max(6, s);
+          if (e > maxH) maxH = Math.min(24, e);
+        });
+        return { startHour: minH, endHour: maxH };
+      }
+
+      // 同天重叠课程并排布局算法
+      function layoutDayCourses(dayCourses) {
+        const items = dayCourses
+          .map((c) => ({
+            course: c,
+            start: timeToMinutes(c.start),
+            end: timeToMinutes(c.end),
+            col: 0,
+            totalCols: 1
+          }))
+          .sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+
+        // 按连通重叠簇分组
+        const clusters = [];
+        let currentCluster = [];
+        let clusterEnd = -1;
+
+        for (const item of items) {
+          if (currentCluster.length === 0 || item.start < clusterEnd) {
+            currentCluster.push(item);
+            clusterEnd = Math.max(clusterEnd, item.end);
+          } else {
+            clusters.push(currentCluster);
+            currentCluster = [item];
+            clusterEnd = item.end;
+          }
+        }
+        if (currentCluster.length > 0) clusters.push(currentCluster);
+
+        // 簇内贪心分配列
+        for (const cluster of clusters) {
+          const colEnds = [];
+          for (const item of cluster) {
+            let placed = false;
+            for (let i = 0; i < colEnds.length; i++) {
+              if (colEnds[i] <= item.start) {
+                item.col = i;
+                colEnds[i] = item.end;
+                placed = true;
+                break;
+              }
+            }
+            if (!placed) {
+              item.col = colEnds.length;
+              colEnds.push(item.end);
+            }
+          }
+          const total = colEnds.length;
+          for (const item of cluster) {
+            item.totalCols = total;
+          }
+        }
+        return items;
+      }
+
+      // 进入编辑模式
+      function startEditCourse(id) {
+        const c = state.courses.find((item) => item.id === id);
+        if (!c) return;
+        editingId = c.id;
+        els.formHeading.textContent = '编辑课程';
+        els.daySelectHint.textContent = '单选修改上课日';
+        els.courseName.value = c.name;
+        selectedDays = new Set([c.day]);
+        els.startTime.value = c.start;
+        els.endTime.value = c.end;
+        els.courseRoom.value = c.room || '';
+        els.courseNote.value = c.note || '';
+        selectedColorId = c.colorId || 'auto';
+
+        els.btnSubmit.textContent = '保存修改';
+        els.btnCancelEdit.style.display = 'inline-flex';
+        els.btnDeleteEdit.style.display = 'inline-flex';
+
+        // 手机端展开表单并滚动到表单
+        els.sidebarPanel.classList.remove('collapsed');
+        els.btnToggleForm.textContent = '收起表单';
+
+        renderDayPills();
+        renderColorPicker();
+        checkConflictPreview();
+        renderAll();
+
+        if (window.innerWidth <= 960) {
+          els.sidebarPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        els.courseName.focus();
+      }
+
+      function exitEditMode() {
+        editingId = null;
+        els.formHeading.textContent = '添加课程';
+        els.daySelectHint.textContent = '可多选批量添加';
+        els.courseName.value = '';
+        els.courseRoom.value = '';
+        els.courseNote.value = '';
+        selectedColorId = 'auto';
+        els.btnSubmit.textContent = '添加到课表';
+        els.btnCancelEdit.style.display = 'none';
+        els.btnDeleteEdit.style.display = 'none';
+        els.conflictWarning.classList.remove('show');
+        renderDayPills();
+        renderColorPicker();
+        renderAll();
+      }
+
+      // 渲染主界面
+      function renderAll() {
+        const dayCount = state.showWeekend ? 7 : 5;
+        if (activeMobileDay >= dayCount) activeMobileDay = 0;
+
+        els.scheduleTitle.value = state.title;
+        els.printTitle.textContent = state.title || '我的每周课程表';
+        els.scheduleCard.dataset.mobileView = mobileView;
+        els.btnViewDay.classList.toggle('active', mobileView === 'day');
+        els.btnViewWeek.classList.toggle('active', mobileView === 'week');
+        els.btnDays5.classList.toggle('active', !state.showWeekend);
+        els.btnDays7.classList.toggle('active', state.showWeekend);
+
+        // 统计
+        const uniqueCourses = new Set(state.courses.map((c) => c.name.trim()));
+        const totalHours = state.courses.reduce((sum, c) => sum + Math.max(0, timeToMinutes(c.end) - timeToMinutes(c.start)), 0) / 60;
+        els.scheduleStats.innerHTML = `
+          <span class="stat-pill">共 <strong>${uniqueCourses.size}</strong> 门课</span>
+          <span class="stat-pill"><strong>${state.courses.length}</strong> 个时段</span>
+          <span class="stat-pill">约 <strong>${totalHours.toFixed(1).replace(/\.0$/, '')}</strong> 小时/周</span>
+        `;
+        els.printMeta.textContent = `共 ${uniqueCourses.size} 门课 · ${state.courses.length} 个时段`;
+
+        renderWeekGrid(dayCount);
+        renderMobileDayView(dayCount);
+        renderLegend();
+      }
+
+      function renderWeekGrid(dayCount) {
+        const { startHour, endHour } = computeHourRange();
+        const totalHours = endHour - startHour;
+        const screenHourHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour-height')) || 62;
+        const todayIdx = getTodayIndex();
+
+        els.weekHeader.style.setProperty('--day-count', dayCount);
+        els.weekBody.style.setProperty('--day-count', dayCount);
+
+        // 表头
+        els.weekHeader.innerHTML = '<div class="week-header-time">时间</div>';
+        for (let d = 0; d < dayCount; d++) {
+          const cell = document.createElement('div');
+          cell.className = 'week-header-cell' + (d === todayIdx ? ' is-today' : '');
+          cell.textContent = DAYS[d] + (d === todayIdx ? ' · 今' : '');
+          els.weekHeader.appendChild(cell);
+        }
+
+        // 表体
+        els.weekBody.innerHTML = '';
+
+        // 左侧时间轴（使用 CSS var(--hour-height) 确保打印与屏幕缩放完全对齐）
+        const axis = document.createElement('div');
+        axis.className = 'time-axis';
+        axis.style.height = `calc(var(--hour-height) * ${totalHours})`;
+        for (let h = startHour; h <= endHour; h++) {
+          const lbl = document.createElement('div');
+          lbl.className = 'time-label';
+          lbl.style.top = `calc(var(--hour-height) * ${h - startHour})`;
+          if (h === startHour) lbl.style.transform = 'translateY(0)';
+          if (h === endHour) lbl.style.transform = 'translateY(-100%)';
+          lbl.textContent = String(h).padStart(2, '0') + ':00';
+          axis.appendChild(lbl);
+        }
+        els.weekBody.appendChild(axis);
+
+        // 每天一列
+        for (let d = 0; d < dayCount; d++) {
+          const col = document.createElement('div');
+          col.className = 'day-column' + (d === todayIdx ? ' is-today' : '');
+          col.style.height = `calc(var(--hour-height) * ${totalHours})`;
+
+          const dayCourses = state.courses.filter((c) => c.day === d);
+          const laidOut = layoutDayCourses(dayCourses);
+
+          for (const item of laidOut) {
+            const c = item.course;
+            const color = getColorForCourse(c);
+            const startOffsetHours = (item.start - startHour * 60) / 60;
+            const durHours = (item.end - item.start) / 60;
+            const approxHeightPx = Math.max(26, durHours * screenHourHeight - 2);
+            const widthPct = 100 / item.totalCols;
+            const leftPct = item.col * widthPct;
+
+            const block = document.createElement('div');
+            block.className = 'course-block' + (c.id === editingId ? ' editing' : '');
+            block.style.setProperty('--c-bg', color.bg);
+            block.style.setProperty('--c-accent', color.accent);
+            block.style.setProperty('--c-text', color.text);
+            block.style.top = `calc(var(--hour-height) * ${startOffsetHours} + 1px)`;
+            block.style.height = `max(26px, calc(var(--hour-height) * ${durHours} - 2px))`;
+            block.style.left = `calc(${leftPct}% + 3px)`;
+            block.style.width = `calc(${widthPct}% - 6px)`;
+            block.title = `${c.name}\n${DAYS[c.day]} ${c.start}-${c.end}${c.room ? '\n教室：' + c.room : ''}${c.note ? '\n备注：' + c.note : ''}\n（点击编辑或删除）`;
+
+            const nameEl = document.createElement('div');
+            nameEl.className = 'cb-name';
+            nameEl.textContent = c.name;
+            block.appendChild(nameEl);
+
+            const timeEl = document.createElement('div');
+            timeEl.className = 'cb-meta';
+            timeEl.textContent = `${c.start}-${c.end}`;
+            block.appendChild(timeEl);
+
+            if (c.room && approxHeightPx >= 46) {
+              const roomEl = document.createElement('div');
+              roomEl.className = 'cb-meta cb-room';
+              roomEl.textContent = '📍 ' + c.room;
+              block.appendChild(roomEl);
+            }
+
+            if (c.note && approxHeightPx >= 72) {
+              const noteEl = document.createElement('div');
+              noteEl.className = 'cb-meta';
+              noteEl.textContent = c.note;
+              block.appendChild(noteEl);
+            }
+
+            block.addEventListener('click', () => startEditCourse(c.id));
+            col.appendChild(block);
+          }
+
+          els.weekBody.appendChild(col);
+        }
+
+        // 空状态引导
+        if (state.courses.length === 0) {
+          const overlay = document.createElement('div');
+          overlay.className = 'empty-overlay';
+          overlay.innerHTML = `
+            <div class="empty-box">
+              <p class="empty-title">还没有添加课程</p>
+              <p class="empty-desc">在左侧填写课程名、时间和教室即可生成彩色周课表，也可以先一键载入示例体验效果。</p>
+              <button type="button" class="btn btn-primary btn-sm" id="btnEmptySample">载入示例课表</button>
+            </div>
+          `;
+          els.weekBody.appendChild(overlay);
+          overlay.querySelector('#btnEmptySample').addEventListener('click', loadSampleSchedule);
+        }
+      }
+
+      function renderMobileDayView(dayCount) {
+        els.mobileDayTabs.style.setProperty('--day-count', dayCount);
+        els.mobileDayTabs.innerHTML = '';
+
+        for (let d = 0; d < dayCount; d++) {
+          const hasClass = state.courses.some((c) => c.day === d);
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = 'mobile-day-tab' + (d === activeMobileDay ? ' active' : '') + (hasClass ? ' has-class' : '');
+          tab.innerHTML = `${DAYS[d].replace('周', '')}<span class="dot"></span>`;
+          tab.addEventListener('click', () => {
+            activeMobileDay = d;
+            renderMobileDayView(dayCount);
+          });
+          els.mobileDayTabs.appendChild(tab);
+        }
+
+        els.mobileDayList.innerHTML = '';
+        const list = state.courses
+          .filter((c) => c.day === activeMobileDay)
+          .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'mobile-day-empty';
+          empty.textContent = `${DAYS[activeMobileDay]}暂无课程安排`;
+          els.mobileDayList.appendChild(empty);
+          return;
+        }
+
+        list.forEach((c) => {
+          const color = getColorForCourse(c);
+          const card = document.createElement('div');
+          card.className = 'mobile-course-card';
+          card.style.setProperty('--c-bg', color.bg);
+          card.style.setProperty('--c-accent', color.accent);
+          card.style.setProperty('--c-text', color.text);
+
+          const main = document.createElement('div');
+          main.className = 'mcc-main';
+
+          const name = document.createElement('div');
+          name.className = 'mcc-name';
+          name.textContent = c.name;
+          main.appendChild(name);
+
+          const info = document.createElement('div');
+          info.className = 'mcc-info';
+          const tSpan = document.createElement('span');
+          tSpan.textContent = `🕒 ${c.start} - ${c.end}`;
+          info.appendChild(tSpan);
+
+          if (c.room) {
+            const rSpan = document.createElement('span');
+            rSpan.textContent = `📍 ${c.room}`;
+            info.appendChild(rSpan);
+          }
+          if (c.note) {
+            const nSpan = document.createElement('span');
+            nSpan.textContent = `📝 ${c.note}`;
+            info.appendChild(nSpan);
+          }
+          main.appendChild(info);
+
+          const tag = document.createElement('span');
+          tag.className = 'mcc-edit-tag';
+          tag.textContent = '编辑';
+
+          card.appendChild(main);
+          card.appendChild(tag);
+          card.addEventListener('click', () => startEditCourse(c.id));
+          els.mobileDayList.appendChild(card);
+        });
+      }
+
+      function renderLegend() {
+        const seen = new Map();
+        state.courses.forEach((c) => {
+          const key = c.name.trim();
+          if (!seen.has(key)) {
+            seen.set(key, getColorForCourse(c));
+          }
+        });
+
+        if (seen.size === 0) {
+          els.legendBar.style.display = 'none';
+          return;
+        }
+
+        els.legendBar.style.display = 'flex';
+        els.legendBar.innerHTML = '<span class="legend-title">课程图例：</span>';
+        seen.forEach((color, name) => {
+          const item = document.createElement('span');
+          item.className = 'legend-item';
+          const dot = document.createElement('span');
+          dot.className = 'legend-dot';
+          dot.style.background = color.accent;
+          const txt = document.createElement('span');
+          txt.textContent = name;
+          item.appendChild(dot);
+          item.appendChild(txt);
+          els.legendBar.appendChild(item);
+        });
+      }
+
+      // 纯前端高分辨率 Canvas 导出 PNG（零外部依赖，离线可用）
+      function exportPng() {
+        const dayCount = state.showWeekend ? 7 : 5;
+        const { startHour, endHour } = computeHourRange();
+        const totalHours = endHour - startHour;
+
+        const scale = 2; // 2x 高清输出
+        const padX = 36;
+        const padTop = 32;
+        const headerAreaH = 66;
+        const dayHeaderH = 42;
+        const timeColW = 74;
+        const colW = dayCount === 5 ? 208 : 162;
+        const hourH = 68;
+        const padBottom = 34;
+
+        const gridW = timeColW + dayCount * colW;
+        const gridH = totalHours * hourH;
+        const canvasW = padX * 2 + gridW;
+        const canvasH = padTop + headerAreaH + dayHeaderH + gridH + padBottom;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW * scale;
+        canvas.height = canvasH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+
+        // 背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // 顶部标题
+        ctx.fillStyle = '#111827';
+        ctx.font = `700 24px ${fontFamily}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(state.title || '我的每周课程表', padX, padTop);
+
+        const uniqueCourses = new Set(state.courses.map((c) => c.name.trim()));
+        const subtitle = `共 ${uniqueCourses.size} 门课 · ${state.courses.length} 个时段 · 导出于 ${new Date().toLocaleDateString('zh-CN')}`;
+        ctx.fillStyle = '#6b7280';
+        ctx.font = `400 13px ${fontFamily}`;
+        ctx.fillText(subtitle, padX, padTop + 34);
+
+        const tableTop = padTop + headerAreaH;
+        const bodyTop = tableTop + dayHeaderH;
+
+        // 外框与表头背景
+        drawRoundRect(ctx, padX, tableTop, gridW, dayHeaderH + gridH, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#d1d5db';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 表头底色
+        ctx.save();
+        drawRoundRect(ctx, padX, tableTop, gridW, dayHeaderH + gridH, 12);
+        ctx.clip();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(padX, tableTop, gridW, dayHeaderH);
+
+        // 表头文字
+        ctx.fillStyle = '#6b7280';
+        ctx.font = `600 13px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('时间', padX + timeColW / 2, tableTop + dayHeaderH / 2);
+
+        ctx.fillStyle = '#111827';
+        ctx.font = `700 14px ${fontFamily}`;
+        for (let d = 0; d < dayCount; d++) {
+          const cx = padX + timeColW + d * colW + colW / 2;
+          ctx.fillText(DAYS[d], cx, tableTop + dayHeaderH / 2);
+        }
+
+        // 表头分隔线
+        ctx.strokeStyle = '#d1d5db';
+        ctx.beginPath();
+        ctx.moveTo(padX, bodyTop);
+        ctx.lineTo(padX + gridW, bodyTop);
+        ctx.stroke();
+
+        // 水平小时线与左侧刻度
+        for (let h = startHour; h <= endHour; h++) {
+          const y = bodyTop + (h - startHour) * hourH;
+          if (h > startHour && h < endHour) {
+            ctx.strokeStyle = '#edf2f7';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padX + timeColW, y);
+            ctx.lineTo(padX + gridW, y);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#6b7280';
+          ctx.font = `500 12px ${fontFamily}`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = h === startHour ? 'top' : h === endHour ? 'bottom' : 'middle';
+          const labelY = h === startHour ? y + 4 : h === endHour ? y - 4 : y;
+          ctx.fillText(String(h).padStart(2, '0') + ':00', padX + timeColW - 10, labelY);
+        }
+
+        // 垂直列分隔线
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padX + timeColW, tableTop);
+        ctx.lineTo(padX + timeColW, bodyTop + gridH);
+        ctx.stroke();
+
+        for (let d = 1; d < dayCount; d++) {
+          const x = padX + timeColW + d * colW;
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.moveTo(x, tableTop);
+          ctx.lineTo(x, bodyTop + gridH);
+          ctx.stroke();
+        }
+
+        // 绘制课程卡片
+        for (let d = 0; d < dayCount; d++) {
+          const dayCourses = state.courses.filter((c) => c.day === d);
+          const laidOut = layoutDayCourses(dayCourses);
+
+          for (const item of laidOut) {
+            const c = item.course;
+            const color = getColorForCourse(c);
+            const slotW = colW / item.totalCols;
+            const x = padX + timeColW + d * colW + item.col * slotW + 4;
+            const w = slotW - 8;
+            const y = bodyTop + ((item.start - startHour * 60) / 60) * hourH + 2;
+            const h = Math.max(28, ((item.end - item.start) / 60) * hourH - 4);
+
+            // 卡片背景
+            drawRoundRect(ctx, x, y, w, h, 8);
+            ctx.fillStyle = color.bg;
+            ctx.fill();
+
+            // 左侧色条
+            ctx.save();
+            drawRoundRect(ctx, x, y, w, h, 8);
+            ctx.clip();
+            ctx.fillStyle = color.accent;
+            ctx.fillRect(x, y, 4.5, h);
+
+            // 卡片文字（按中文字符安全换行）
+            const tx = x + 10;
+            const maxTextW = Math.max(20, w - 16);
+            let curY = y + 8;
+            const maxY = y + h - 6;
+
+            ctx.fillStyle = color.text;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.font = `700 13px ${fontFamily}`;
+
+            const nameLines = wrapText(ctx, c.name, maxTextW, 2);
+            for (const line of nameLines) {
+              if (curY + 15 > maxY) break;
+              ctx.fillText(line, tx, curY);
+              curY += 16;
+            }
+
+            ctx.font = `500 11.5px ${fontFamily}`;
+            ctx.globalAlpha = 0.88;
+            if (curY + 13 <= maxY) {
+              ctx.fillText(`${c.start}-${c.end}`, tx, curY + 1);
+              curY += 15;
+            }
+            if (c.room && curY + 13 <= maxY) {
+              ctx.font = `600 11.5px ${fontFamily}`;
+              const roomLines = wrapText(ctx, c.room, maxTextW, 1);
+              ctx.fillText(roomLines[0], tx, curY + 1);
+              curY += 15;
+            }
+            if (c.note && curY + 13 <= maxY) {
+              ctx.font = `400 11px ${fontFamily}`;
+              const noteLines = wrapText(ctx, c.note, maxTextW, 1);
+              ctx.fillText(noteLines[0], tx, curY + 1);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+
+        // 触发下载
+        const safeTitle = (state.title || '课程表').replace(/[\\/:*?"<>|]/g, '_');
+        const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const filename = `${safeTitle}-${dateTag}.png`;
+
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            showToast('导出失败，请重试');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast(`已导出高清 PNG：${filename}`);
+        }, 'image/png');
+      }
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function wrapText(ctx, text, maxWidth, maxLines) {
+        const full = String(text || '');
+        const chars = Array.from(full);
+        if (maxLines <= 1) {
+          if (ctx.measureText(full).width <= maxWidth) return [full];
+          let out = full;
+          while (ctx.measureText(out + '…').width > maxWidth && out.length > 1) {
+            out = out.slice(0, -1);
+          }
+          return [out + '…'];
+        }
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < chars.length; i++) {
+          const test = line + chars[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = chars[i];
+            if (lines.length === maxLines - 1) {
+              let rest = line + chars.slice(i + 1).join('');
+              if (ctx.measureText(rest).width <= maxWidth) {
+                lines.push(rest);
+              } else {
+                while (ctx.measureText(rest + '…').width > maxWidth && rest.length > 1) {
+                  rest = rest.slice(0, -1);
+                }
+                lines.push(rest + '…');
+              }
+              return lines;
+            }
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      // 载入示例课表
+      function loadSampleSchedule() {
+        if (state.courses.length > 0) {
+          if (!confirm('载入示例课表将覆盖当前已有课程，确定继续吗？')) return;
+        }
+        state.title = '2026 秋季学期课程表';
+        state.showWeekend = false;
+        state.courses = [
+          { id: uid(), name: '高等数学', day: 0, start: '08:00', end: '09:40', room: '教三 201', note: '王教授', colorId: 'sky' },
+          { id: uid(), name: '大学英语', day: 0, start: '10:00', end: '11:40', room: '外语楼 305', note: '林老师', colorId: 'mint' },
+          { id: uid(), name: '数据结构与算法', day: 0, start: '14:00', end: '15:40', room: '信息楼 402', note: '陈老师', colorId: 'lavender' },
+          { id: uid(), name: '线性代数', day: 1, start: '08:00', end: '09:40', room: '教一 108', note: '周老师', colorId: 'amber' },
+          { id: uid(), name: '大学物理', day: 1, start: '14:00', end: '15:40', room: '理学院 210', note: '赵教授', colorId: 'teal' },
+          { id: uid(), name: '体育 · 羽毛球', day: 1, start: '16:00', end: '17:40', room: '综合体育馆', note: '运动鞋', colorId: 'lime' },
+          { id: uid(), name: '高等数学', day: 2, start: '08:00', end: '09:40', room: '教三 201', note: '王教授', colorId: 'sky' },
+          { id: uid(), name: '数据结构实验', day: 2, start: '14:00', end: '16:30', room: '计算中心 B204', note: '自带笔记本', colorId: 'lavender' },
+          { id: uid(), name: '设计思维导论', day: 2, start: '19:00', end: '20:40', room: '艺术楼 102', note: '公选课', colorId: 'rose' },
+          { id: uid(), name: '大学英语', day: 3, start: '10:00', end: '11:40', room: '外语楼 305', note: '林老师', colorId: 'mint' },
+          { id: uid(), name: '线性代数', day: 3, start: '14:00', end: '15:40', room: '教一 108', note: '周老师', colorId: 'amber' },
+          { id: uid(), name: '大学物理', day: 4, start: '08:00', end: '09:40', room: '理学院 210', note: '赵教授', colorId: 'teal' },
+          { id: uid(), name: '人工智能基础', day: 4, start: '10:00', end: '11:40', room: '信息楼 501', note: '刘教授', colorId: 'indigo' }
+        ];
+        saveState();
+        exitEditMode();
+        showToast('已载入示例课表，点击任意课程可编辑');
+      }
+
+      // 事件绑定
+      els.scheduleTitle.addEventListener('input', () => {
+        state.title = els.scheduleTitle.value;
+        els.printTitle.textContent = state.title || '我的每周课程表';
+        saveState();
+      });
+
+      els.presetChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.preset-chip');
+        if (!chip) return;
+        els.startTime.value = chip.dataset.start;
+        els.endTime.value = chip.dataset.end;
+        checkConflictPreview();
+      });
+
+      els.startTime.addEventListener('change', checkConflictPreview);
+      els.endTime.addEventListener('change', checkConflictPreview);
+
+      els.courseForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = els.courseName.value.trim();
+        const start = els.startTime.value;
+        const end = els.endTime.value;
+        const room = els.courseRoom.value.trim();
+        const note = els.courseNote.value.trim();
+
+        if (!name) {
+          showToast('请填写课程名称');
+          els.courseName.focus();
+          return;
+        }
+        if (timeToMinutes(end) <= timeToMinutes(start)) {
+          showToast('结束时间必须晚于开始时间');
+          els.endTime.focus();
+          return;
+        }
+        if (selectedDays.size === 0) {
+          showToast('请至少选择一天');
+          return;
+        }
+
+        // 如果选了周六或周日，自动开启周末显示
+        if (selectedDays.has(5) || selectedDays.has(6)) {
+          state.showWeekend = true;
+        }
+
+        if (editingId) {
+          const targetDay = Array.from(selectedDays)[0];
+          const idx = state.courses.findIndex((c) => c.id === editingId);
+          if (idx !== -1) {
+            state.courses[idx] = {
+              ...state.courses[idx],
+              name,
+              day: targetDay,
+              start,
+              end,
+              room,
+              note,
+              colorId: selectedColorId
+            };
+            activeMobileDay = targetDay;
+          }
+          saveState();
+          exitEditMode();
+          showToast('课程已更新');
+        } else {
+          const daysArr = Array.from(selectedDays).sort((a, b) => a - b);
+          daysArr.forEach((d) => {
+            state.courses.push({
+              id: uid(),
+              name,
+              day: d,
+              start,
+              end,
+              room,
+              note,
+              colorId: selectedColorId
+            });
+          });
+          activeMobileDay = daysArr[0];
+          saveState();
+          els.courseName.value = '';
+          els.courseRoom.value = '';
+          els.courseNote.value = '';
+          els.conflictWarning.classList.remove('show');
+          renderAll();
+          showToast(daysArr.length > 1 ? `已添加 ${daysArr.length} 节「${name}」` : `已添加「${name}」`);
+        }
+      });
+
+      els.btnCancelEdit.addEventListener('click', exitEditMode);
+
+      els.btnDeleteEdit.addEventListener('click', () => {
+        if (!editingId) return;
+        const target = state.courses.find((c) => c.id === editingId);
+        state.courses = state.courses.filter((c) => c.id !== editingId);
+        saveState();
+        exitEditMode();
+        showToast(target ? `已删除「${target.name}」` : '已删除课程');
+      });
+
+      els.btnExportPng.addEventListener('click', exportPng);
+
+      els.btnPrint.addEventListener('click', () => {
+        window.print();
+      });
+
+      els.btnLoadSample.addEventListener('click', loadSampleSchedule);
+
+      els.btnClearAll.addEventListener('click', () => {
+        if (state.courses.length === 0) {
+          showToast('当前课表已经是空的');
+          return;
+        }
+        if (!confirm('确定清空当前所有课程吗？此操作不可撤销。')) return;
+        state.courses = [];
+        saveState();
+        exitEditMode();
+        showToast('已清空全部课程');
+      });
+
+      els.btnDays5.addEventListener('click', () => {
+        state.showWeekend = false;
+        saveState();
+        renderAll();
+      });
+
+      els.btnDays7.addEventListener('click', () => {
+        state.showWeekend = true;
+        saveState();
+        renderAll();
+      });
+
+      els.btnViewDay.addEventListener('click', () => {
+        mobileView = 'day';
+        renderAll();
+      });
+
+      els.btnViewWeek.addEventListener('click', () => {
+        mobileView = 'week';
+        renderAll();
+      });
+
+      els.btnToggleForm.addEventListener('click', () => {
+        const collapsed = els.sidebarPanel.classList.toggle('collapsed');
+        els.btnToggleForm.textContent = collapsed ? '展开添加' : '收起表单';
+      });
+
+      // 初始化
+      loadState();
+      renderDayPills();
+      renderColorPicker();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

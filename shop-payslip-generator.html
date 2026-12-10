@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>小店工资条生成器 · 纯本地离线版</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --primary-soft: #f0fdfa;
+      --primary-border: #99f6e4;
+      --danger: #be123c;
+      --danger-soft: #fff1f2;
+      --danger-border: #fecdd3;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.25);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .privacy-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    /* 手机端顶部视图切换 */
+    .mobile-tabs {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      gap: 8px;
+      position: sticky;
+      top: 61px;
+      z-index: 25;
+    }
+
+    .mobile-tab {
+      flex: 1;
+      height: 40px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mobile-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* 汇总指标条 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value.primary {
+      color: var(--primary);
+    }
+
+    .stat-value.danger {
+      color: var(--danger);
+    }
+
+    /* 两栏工作区 */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body {
+      padding: 16px 18px;
+    }
+
+    /* 表单 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .req {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="month"],
+    input[type="date"],
+    input[type="search"] {
+      width: 100%;
+      height: 42px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .money-input-wrap {
+      position: relative;
+    }
+
+    .money-input-wrap .prefix {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .money-input-wrap input {
+      padding-left: 26px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 实时试算条 */
+    .calc-preview-bar {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .calc-formula {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .calc-net {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-net.negative {
+      color: var(--danger);
+    }
+
+    /* 按钮 */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-soft);
+      border-color: #94a3b8;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .btn-soft:hover {
+      background: #ccfbf1;
+    }
+
+    .btn-danger {
+      background: #fff;
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-soft);
+    }
+
+    .btn-sm {
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    /* 员工列表 */
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .list-toolbar input[type="search"] {
+      flex: 1;
+      min-width: 160px;
+      height: 36px;
+      font-size: 14px;
+    }
+
+    .emp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .emp-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .emp-item:hover {
+      border-color: #94a3b8;
+    }
+
+    .emp-item.selected {
+      border-color: var(--primary);
+      background: #f5fdfa;
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.12);
+    }
+
+    .emp-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .emp-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .emp-name {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .emp-role {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .emp-net {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .emp-net.negative {
+      color: var(--danger);
+    }
+
+    .emp-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .emp-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-soft);
+    }
+
+    /* 右侧工资条预览 */
+    .preview-sticky {
+      position: sticky;
+      top: 76px;
+    }
+
+    .payslip-stage {
+      background: #eef2f6;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .payslip-paper {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      color: #0f172a;
+    }
+
+    .ps-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ps-shop {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .ps-doc-title {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .ps-month-badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .ps-body {
+      padding: 18px 20px 20px;
+    }
+
+    .ps-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed #cbd5e1;
+      font-size: 13px;
+    }
+
+    .ps-meta-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ps-meta-k {
+      color: #64748b;
+    }
+
+    .ps-meta-v {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .ps-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .ps-table th,
+    .ps-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .ps-table th {
+      text-align: left;
+      font-size: 12px;
+      color: #64748b;
+      font-weight: 600;
+      background: #f8fafc;
+    }
+
+    .ps-table th.num,
+    .ps-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    .ps-table tr.subtotal td {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+
+    .ps-table td.deduct {
+      color: var(--danger);
+    }
+
+    .ps-net-box {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .ps-net-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f766e;
+    }
+
+    .ps-net-upper {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .ps-net-amount {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f766e;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    .ps-net-amount.negative {
+      color: var(--danger);
+    }
+
+    .ps-note {
+      font-size: 12px;
+      color: #475569;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+
+    .ps-sign {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: #475569;
+      flex-wrap: wrap;
+    }
+
+    .preview-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .data-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* PNG 预览弹窗（方便手机长按保存） */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-mask.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow: auto;
+      text-align: center;
+      background: #f1f5f9;
+    }
+
+    .modal-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* 打印专用容器（屏幕默认隐藏） */
+    #printSheet {
+      display: none;
+    }
+
+    /* 响应式（手机端适配） */
+    @media (max-width: 960px) {
+      .mobile-tabs {
+        display: flex;
+      }
+
+      .container {
+        padding: 12px;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .stat-card {
+        padding: 10px 12px;
+      }
+
+      .stat-value {
+        font-size: 18px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .preview-sticky {
+        position: static;
+      }
+
+      .pane-edit.mobile-hidden,
+      .pane-preview.mobile-hidden {
+        display: none;
+      }
+
+      .form-grid,
+      .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .ps-meta {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-actions {
+        grid-template-columns: 1fr;
+      }
+
+      /* 防止 iOS 输入框自动放大 */
+      input[type="text"],
+      input[type="number"],
+      input[type="month"],
+      input[type="date"],
+      input[type="search"] {
+        font-size: 16px;
+      }
+    }
+
+    /* 打印样式 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+
+      body {
+        background: #fff !important;
+      }
+
+      .topbar,
+      .mobile-tabs,
+      .container,
+      .toast,
+      .modal-mask {
+        display: none !important;
+      }
+
+      #printSheet {
+        display: block !important;
+      }
+
+      .print-slip-wrap {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 14mm;
+      }
+
+      .print-slip-wrap .payslip-paper {
+        box-shadow: none !important;
+        border: 1px solid #334155 !important;
+        border-radius: 6px;
+      }
+
+      .print-slip-wrap .ps-header {
+        background: #1e293b !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .print-slip-wrap .ps-net-box {
+        background: #f0fdfa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .cut-line {
+        margin-top: 8mm;
+        border-top: 1px dashed #94a3b8;
+        text-align: center;
+        position: relative;
+        height: 1px;
+      }
+
+      .cut-line span {
+        position: relative;
+        top: -9px;
+        background: #fff;
+        padding: 0 10px;
+        font-size: 11px;
+        color: #64748b;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">薪</div>
+        <div>
+          <h1 class="brand-title">小店工资条生成器</h1>
+          <p class="brand-sub">自动算薪 · 清晰打印 · 导出高清 PNG · 手机电脑通用</p>
+        </div>
+      </div>
+      <div class="privacy-badge" title="所有数据仅保存在当前浏览器的 localStorage 中，不上传任何服务器">
+        <span class="privacy-dot"></span>
+        <span>纯本地存储 · 零联网</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-tabs" aria-label="手机端视图切换">
+    <button type="button" class="mobile-tab active" data-tab="edit" id="tabEditBtn">录入与员工列表</button>
+    <button type="button" class="mobile-tab" data-tab="preview" id="tabPreviewBtn">工资条预览 / 导出</button>
+  </nav>
+
+  <main class="container">
+    <!-- 汇总栏 -->
+    <section class="stats-grid" aria-label="薪资汇总">
+      <div class="stat-card">
+        <div class="stat-label">员工人数</div>
+        <div class="stat-value" id="statCount">0 人</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">应发总额</div>
+        <div class="stat-value" id="statGross">¥0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">扣款总额</div>
+        <div class="stat-value danger" id="statDeduct">¥0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">实发总额</div>
+        <div class="stat-value primary" id="statNet">¥0.00</div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <!-- 左栏：店铺信息 + 员工录入 + 员工列表 -->
+      <div class="pane-edit" id="paneEdit">
+        <!-- 店铺与账期设置 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">店铺与发薪设置</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="shopName">店铺 / 单位名称</label>
+                <input type="text" id="shopName" placeholder="例如：街角咖啡馆 / 拾光便利店" maxlength="40">
+              </div>
+              <div class="field">
+                <label for="payMonth">发薪月份</label>
+                <input type="month" id="payMonth">
+              </div>
+              <div class="field">
+                <label for="payDate">发薪日期</label>
+                <input type="date" id="payDate">
+              </div>
+              <div class="field">
+                <label for="shopNote">统一备注说明</label>
+                <input type="text" id="shopNote" placeholder="例如：如有疑问请于3日内联系店长核对" maxlength="80">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 员工录入 / 编辑表单 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="formTitle">新增员工工资</h2>
+            <button type="button" class="btn btn-sm" id="cancelEditBtn" style="display:none;">取消编辑</button>
+          </div>
+          <div class="card-body">
+            <form id="employeeForm" autocomplete="off">
+              <input type="hidden" id="editingId">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="empName">员工姓名<span class="req">*</span></label>
+                  <input type="text" id="empName" placeholder="请输入姓名" required maxlength="30">
+                </div>
+                <div class="field">
+                  <label for="empRole">岗位 / 备注工号（选填）</label>
+                  <input type="text" id="empRole" placeholder="例如：店长 / 收银员" maxlength="30">
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-top: 12px;">
+                <div class="field">
+                  <label for="baseSalary">基本工资（元）</label>
+                  <div class="money-input-wrap">
+                    <span class="prefix">¥</span>
+                    <input type="number" id="baseSalary" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="overtimePay">加班费（元）</label>
+                  <div class="money-input-wrap">
+                    <span class="prefix">¥</span>
+                    <input type="number" id="overtimePay" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="allowance">补贴（元）</label>
+                  <div class="money-input-wrap">
+                    <span class="prefix">¥</span>
+                    <input type="number" id="allowance" inputmode="decimal" min="0" step="0.01" placeholder="餐补 / 全勤 / 交通等">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="deduction">扣款（元）</label>
+                  <div class="money-input-wrap">
+                    <span class="prefix">¥</span>
+                    <input type="number" id="deduction" inputmode="decimal" min="0" step="0.01" placeholder="请假 / 迟到 / 代扣等">
+                  </div>
+                </div>
+                <div class="field full">
+                  <label for="empNote">个人明细备注（选填）</label>
+                  <input type="text" id="empNote" placeholder="例如：全勤奖200元，周末加班8小时" maxlength="100">
+                </div>
+              </div>
+
+              <div class="calc-preview-bar" aria-live="polite">
+                <div>
+                  <div style="font-size:12px;font-weight:700;color:#0f766e;">自动计算实发工资</div>
+                  <div class="calc-formula" id="liveFormula">基本 0.00 + 加班 0.00 + 补贴 0.00 - 扣款 0.00</div>
+                </div>
+                <div class="calc-net" id="liveNet">¥0.00</div>
+              </div>
+
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="submitBtn">添加到员工列表</button>
+                <button type="button" class="btn" id="resetFormBtn">清空表单</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 多员工列表 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">员工列表（<span id="listCountBadge">0</span>）</h2>
+            <button type="button" class="btn btn-sm" id="loadSampleBtn">填入示例</button>
+          </div>
+          <div class="card-body">
+            <div class="list-toolbar">
+              <input type="search" id="searchInput" placeholder="搜索员工姓名或岗位...">
+            </div>
+
+            <div class="emp-list" id="empList"></div>
+
+            <div class="data-tools">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="exportJsonBtn">备份 JSON</button>
+                <button type="button" class="btn btn-sm" id="importJsonBtn">恢复 JSON</button>
+                <input type="file" id="importJsonFile" accept="application/json,.json" style="display:none;">
+              </div>
+              <button type="button" class="btn btn-sm btn-danger" id="clearAllBtn">清空全部员工</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右栏：实时工资条预览与打印/导出 -->
+      <div class="pane-preview mobile-hidden" id="panePreview">
+        <section class="card preview-sticky">
+          <div class="card-header">
+            <h2 class="card-title">工资条预览</h2>
+            <span style="font-size:12px;color:var(--text-muted);" id="previewIndexLabel">未选择员工</span>
+          </div>
+          <div class="card-body">
+            <div class="payslip-stage" id="payslipPreviewContainer"></div>
+
+            <div class="preview-actions">
+              <button type="button" class="btn btn-primary" id="exportCurrentPngBtn">导出当前工资条 PNG</button>
+              <button type="button" class="btn btn-soft" id="exportAllPngBtn">导出全部汇总长图 PNG</button>
+              <button type="button" class="btn" id="printCurrentBtn">打印当前工资条</button>
+              <button type="button" class="btn" id="printAllBtn">批量打印全部工资条</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 打印专用区域 -->
+  <div id="printSheet" aria-hidden="true"></div>
+
+  <!-- PNG 预览弹窗 -->
+  <div class="modal-mask" id="pngModal" role="dialog" aria-modal="true" aria-labelledby="pngModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="pngModalTitle">工资条 PNG 已生成</strong>
+        <button type="button" class="btn btn-sm" id="closeModalBtn">关闭</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-tip">已自动触发下载；如使用手机浏览器未自动保存，可长按下方图片保存到相册。</p>
+        <img id="pngModalImg" alt="生成的工资条图片">
+      </div>
+      <div class="modal-foot">
+        <a class="btn btn-primary" id="pngModalDownloadLink" download="工资条.png" style="text-decoration:none;">再次下载 PNG</a>
+        <button type="button" class="btn" id="closeModalBtn2">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'shop_payslip_generator_v1';
+
+      // 工具函数：精确到分计算，避免 JS 浮点误差
+      function toCents(val) {
+        const n = parseFloat(val);
+        if (!Number.isFinite(n) || n < 0) return 0;
+        return Math.round(n * 100);
+      }
+
+      function centsToNum(cents) {
+        return cents / 100;
+      }
+
+      function formatMoney(cents) {
+        const sign = cents < 0 ? '-' : '';
+        const abs = Math.abs(cents) / 100;
+        return sign + '¥' + abs.toLocaleString('zh-CN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function formatPlain(cents) {
+        const sign = cents < 0 ? '-' : '';
+        const abs = Math.abs(cents) / 100;
+        return sign + abs.toFixed(2);
+      }
+
+      function calcPay(emp) {
+        const base = toCents(emp.baseSalary);
+        const overtime = toCents(emp.overtimePay);
+        const allowance = toCents(emp.allowance);
+        const deduction = toCents(emp.deduction);
+        const gross = base + overtime + allowance;
+        const net = gross - deduction;
+        return { base, overtime, allowance, deduction, gross, net };
+      }
+
+      // 人民币大写转换
+      function toChineseUppercase(cents) {
+        const negative = cents < 0;
+        let absCents = Math.abs(cents);
+        if (absCents === 0) return '零元整';
+
+        const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+        const units = ['', '拾', '佰', '仟'];
+        const bigUnits = ['', '万', '亿', '兆'];
+
+        const yuan = Math.floor(absCents / 100);
+        const jiao = Math.floor((absCents % 100) / 10);
+        const fen = absCents % 10;
+
+        let intStr = '';
+        if (yuan > 0) {
+          let y = yuan;
+          let sectionIdx = 0;
+          let zeroFlag = false;
+          while (y > 0) {
+            const section = y % 10000;
+            if (section === 0) {
+              if (intStr && !zeroFlag) {
+                intStr = '零' + intStr;
+                zeroFlag = true;
+              }
+            } else {
+              let secStr = '';
+              let s = section;
+              let unitIdx = 0;
+              let secZero = true;
+              while (s > 0) {
+                const d = s % 10;
+                if (d === 0) {
+                  if (!secZero) {
+                    secStr = '零' + secStr;
+                    secZero = true;
+                  }
+                } else {
+                  secStr = digits[d] + units[unitIdx] + secStr;
+                  secZero = false;
+                }
+                s = Math.floor(s / 10);
+                unitIdx++;
+              }
+              if (section < 1000 && Math.floor(y / 10000) > 0) {
+                secStr = '零' + secStr;
+              }
+              intStr = secStr + bigUnits[sectionIdx] + intStr;
+              zeroFlag = false;
+            }
+            y = Math.floor(y / 10000);
+            sectionIdx++;
+          }
+          intStr = intStr.replace(/零+/g, '零').replace(/零$/, '') + '元';
+        }
+
+        let decStr = '';
+        if (jiao === 0 && fen === 0) {
+          decStr = '整';
+        } else {
+          if (jiao > 0) decStr += digits[jiao] + '角';
+          else if (yuan > 0 && fen > 0) decStr += '零';
+          if (fen > 0) decStr += digits[fen] + '分';
+        }
+
+        return (negative ? '负' : '') + intStr + decStr;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatMonthLabel(ym) {
+        if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return '当月';
+        const parts = ym.split('-');
+        return parts[0] + '年' + parseInt(parts[1], 10) + '月';
+      }
+
+      function getDefaultMonth() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        return y + '-' + m;
+      }
+
+      function getDefaultDate() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function uid() {
+        return 'emp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function createSampleEmployees() {
+        return [
+          {
+            id: uid(),
+            name: '林晓燕',
+            role: '店长',
+            baseSalary: 5200,
+            overtimePay: 450,
+            allowance: 500,
+            deduction: 120,
+            note: '全勤奖300元 + 餐补200元；社保个人部分扣120元'
+          },
+          {
+            id: uid(),
+            name: '陈志豪',
+            role: '全职店员',
+            baseSalary: 3800,
+            overtimePay: 320,
+            allowance: 300,
+            deduction: 50,
+            note: '周末加班8小时；迟到1次扣50元'
+          }
+        ];
+      }
+
+      // 应用状态
+      let state = {
+        shopName: '拾光小铺',
+        payMonth: getDefaultMonth(),
+        payDate: getDefaultDate(),
+        shopNote: '请核对薪资明细，如有疑问请于3日内联系店长。',
+        employees: [],
+        selectedId: null,
+        initialized: false
+      };
+
+      let searchKeyword = '';
+      let currentMobileTab = 'edit';
+      let toastTimer = null;
+
+      // DOM 引用
+      const els = {
+        shopName: document.getElementById('shopName'),
+        payMonth: document.getElementById('payMonth'),
+        payDate: document.getElementById('payDate'),
+        shopNote: document.getElementById('shopNote'),
+        form: document.getElementById('employeeForm'),
+        formTitle: document.getElementById('formTitle'),
+        editingId: document.getElementById('editingId'),
+        empName: document.getElementById('empName'),
+        empRole: document.getElementById('empRole'),
+        baseSalary: document.getElementById('baseSalary'),
+        overtimePay: document.getElementById('overtimePay'),
+        allowance: document.getElementById('allowance'),
+        deduction: document.getElementById('deduction'),
+        empNote: document.getElementById('empNote'),
+        liveFormula: document.getElementById('liveFormula'),
+        liveNet: document.getElementById('liveNet'),
+        submitBtn: document.getElementById('submitBtn'),
+        resetFormBtn: document.getElementById('resetFormBtn'),
+        cancelEditBtn: document.getElementById('cancelEditBtn'),
+        searchInput: document.getElementById('searchInput'),
+        empList: document.getElementById('empList'),
+        listCountBadge: document.getElementById('listCountBadge'),
+        statCount: document.getElementById('statCount'),
+        statGross: document.getElementById('statGross'),
+        statDeduct: document.getElementById('statDeduct'),
+        statNet: document.getElementById('statNet'),
+        previewContainer: document.getElementById('payslipPreviewContainer'),
+        previewIndexLabel: document.getElementById('previewIndexLabel'),
+        exportCurrentPngBtn: document.getElementById('exportCurrentPngBtn'),
+        exportAllPngBtn: document.getElementById('exportAllPngBtn'),
+        printCurrentBtn: document.getElementById('printCurrentBtn'),
+        printAllBtn: document.getElementById('printAllBtn'),
+        loadSampleBtn: document.getElementById('loadSampleBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        importJsonFile: document.getElementById('importJsonFile'),
+        printSheet: document.getElementById('printSheet'),
+        toast: document.getElementById('toast'),
+        tabEditBtn: document.getElementById('tabEditBtn'),
+        tabPreviewBtn: document.getElementById('tabPreviewBtn'),
+        paneEdit: document.getElementById('paneEdit'),
+        panePreview: document.getElementById('panePreview'),
+        pngModal: document.getElementById('pngModal'),
+        pngModalTitle: document.getElementById('pngModalTitle'),
+        pngModalImg: document.getElementById('pngModalImg'),
+        pngModalDownloadLink: document.getElementById('pngModalDownloadLink'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        closeModalBtn2: document.getElementById('closeModalBtn2')
+      };
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.toast.classList.remove('show');
+        }, 2400);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('本地存储空间不足，无法自动保存');
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state = Object.assign(state, parsed);
+              if (!Array.isArray(state.employees)) state.employees = [];
+            }
+          }
+        } catch (e) {
+          // 忽略损坏缓存，回退默认状态
+        }
+
+        if (!state.initialized) {
+          state.employees = createSampleEmployees();
+          state.selectedId = state.employees[0] ? state.employees[0].id : null;
+          state.initialized = true;
+          saveState();
+        } else if (state.employees.length > 0) {
+          const exists = state.employees.some(function (x) { return x.id === state.selectedId; });
+          if (!exists) state.selectedId = state.employees[0].id;
+        } else {
+          state.selectedId = null;
+        }
+      }
+
+      function syncShopInputs() {
+        els.shopName.value = state.shopName || '';
+        els.payMonth.value = state.payMonth || getDefaultMonth();
+        els.payDate.value = state.payDate || getDefaultDate();
+        els.shopNote.value = state.shopNote || '';
+      }
+
+      function updateLiveCalc() {
+        const pay = calcPay({
+          baseSalary: els.baseSalary.value,
+          overtimePay: els.overtimePay.value,
+          allowance: els.allowance.value,
+          deduction: els.deduction.value
+        });
+        els.liveFormula.textContent =
+          '基本 ' + formatPlain(pay.base) +
+          ' + 加班 ' + formatPlain(pay.overtime) +
+          ' + 补贴 ' + formatPlain(pay.allowance) +
+          ' - 扣款 ' + formatPlain(pay.deduction);
+        els.liveNet.textContent = formatMoney(pay.net);
+        els.liveNet.classList.toggle('negative', pay.net < 0);
+      }
+
+      function resetForm() {
+        els.editingId.value = '';
+        els.form.reset();
+        els.formTitle.textContent = '新增员工工资';
+        els.submitBtn.textContent = '添加到员工列表';
+        els.cancelEditBtn.style.display = 'none';
+        updateLiveCalc();
+      }
+
+      function startEdit(id) {
+        const emp = state.employees.find(function (x) { return x.id === id; });
+        if (!emp) return;
+        els.editingId.value = emp.id;
+        els.empName.value = emp.name;
+        els.empRole.value = emp.role || '';
+        els.baseSalary.value = emp.baseSalary ? emp.baseSalary : '';
+        els.overtimePay.value = emp.overtimePay ? emp.overtimePay : '';
+        els.allowance.value = emp.allowance ? emp.allowance : '';
+        els.deduction.value = emp.deduction ? emp.deduction : '';
+        els.empNote.value = emp.note || '';
+        els.formTitle.textContent = '正在编辑：' + emp.name;
+        els.submitBtn.textContent = '保存修改';
+        els.cancelEditBtn.style.display = 'inline-flex';
+        updateLiveCalc();
+        setMobileTab('edit');
+        els.empName.focus();
+        els.form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function buildPayslipHtml(emp, idx) {
+        const pay = calcPay(emp);
+        const shopTitle = (state.shopName || '').trim() || '我的小店';
+        const monthText = formatMonthLabel(state.payMonth);
+        const payDateText = state.payDate || '未填';
+        const slipNo = (state.payMonth ? state.payMonth.replace('-', '') : '000000') + '-' + String(idx + 1).padStart(3, '0');
+        const combinedNotes = [emp.note, state.shopNote].filter(function (s) { return s && s.trim(); }).join(' ｜ ');
+
+        return (
+          '<article class="payslip-paper">' +
+            '<div class="ps-header">' +
+              '<div>' +
+                '<div class="ps-shop">' + escapeHtml(shopTitle) + '</div>' +
+                '<div class="ps-doc-title">员工薪资发放明细单（工资条）</div>' +
+              '</div>' +
+              '<div class="ps-month-badge">' + escapeHtml(monthText) + '</div>' +
+            '</div>' +
+            '<div class="ps-body">' +
+              '<div class="ps-meta">' +
+                '<div class="ps-meta-item"><span class="ps-meta-k">员工姓名</span><span class="ps-meta-v">' + escapeHtml(emp.name) + '</span></div>' +
+                '<div class="ps-meta-item"><span class="ps-meta-k">岗位 / 工号</span><span class="ps-meta-v">' + escapeHtml(emp.role || '—') + '</span></div>' +
+                '<div class="ps-meta-item"><span class="ps-meta-k">发薪日期</span><span class="ps-meta-v">' + escapeHtml(payDateText) + '</span></div>' +
+                '<div class="ps-meta-item"><span class="ps-meta-k">单据编号</span><span class="ps-meta-v">' + escapeHtml(slipNo) + '</span></div>' +
+              '</div>' +
+              '<table class="ps-table">' +
+                '<thead>' +
+                  '<tr><th>薪资项目</th><th class="num">金额（人民币）</th></tr>' +
+                '</thead>' +
+                '<tbody>' +
+                  '<tr><td>基本工资</td><td class="num">' + formatMoney(pay.base) + '</td></tr>' +
+                  '<tr><td>加班费</td><td class="num">' + formatMoney(pay.overtime) + '</td></tr>' +
+                  '<tr><td>各项补贴</td><td class="num">' + formatMoney(pay.allowance) + '</td></tr>' +
+                  '<tr class="subtotal"><td>应发小计</td><td class="num">' + formatMoney(pay.gross) + '</td></tr>' +
+                  '<tr><td>扣款合计</td><td class="num deduct">-' + formatMoney(pay.deduction) + '</td></tr>' +
+                '</tbody>' +
+              '</table>' +
+              '<div class="ps-net-box">' +
+                '<div>' +
+                  '<div class="ps-net-label">实发工资（净得）</div>' +
+                  '<div class="ps-net-upper">大写：' + escapeHtml(toChineseUppercase(pay.net)) + '</div>' +
+                '</div>' +
+                '<div class="ps-net-amount' + (pay.net < 0 ? ' negative' : '') + '">' + formatMoney(pay.net) + '</div>' +
+              '</div>' +
+              (combinedNotes ? '<div class="ps-note">备注：' + escapeHtml(combinedNotes) + '</div>' : '') +
+              '<div class="ps-sign">' +
+                '<span>制表 / 核发：________________</span>' +
+                '<span>员工签收：________________</span>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      function renderStats() {
+        let totalGross = 0;
+        let totalDeduct = 0;
+        let totalNet = 0;
+        state.employees.forEach(function (emp) {
+          const pay = calcPay(emp);
+          totalGross += pay.gross;
+          totalDeduct += pay.deduction;
+          totalNet += pay.net;
+        });
+
+        els.statCount.textContent = state.employees.length + ' 人';
+        els.statGross.textContent = formatMoney(totalGross);
+        els.statDeduct.textContent = formatMoney(totalDeduct);
+        els.statNet.textContent = formatMoney(totalNet);
+        els.listCountBadge.textContent = String(state.employees.length);
+      }
+
+      function renderList() {
+        const kw = searchKeyword.trim().toLowerCase();
+        const filtered = state.employees.filter(function (emp) {
+          if (!kw) return true;
+          return (
+            (emp.name || '').toLowerCase().includes(kw) ||
+            (emp.role || '').toLowerCase().includes(kw) ||
+            (emp.note || '').toLowerCase().includes(kw)
+          );
+        });
+
+        if (state.employees.length === 0) {
+          els.empList.innerHTML =
+            '<div class="empty-state">' +
+              '<div style="font-size:15px;font-weight:700;color:#334155;margin-bottom:4px;">还没有员工记录</div>' +
+              '<div style="font-size:13px;">请在上方填写员工薪资并添加，或点击右上角“填入示例”体验。</div>' +
+            '</div>';
+          return;
+        }
+
+        if (filtered.length === 0) {
+          els.empList.innerHTML =
+            '<div class="empty-state">没有找到匹配“' + escapeHtml(searchKeyword) + '”的员工。</div>';
+          return;
+        }
+
+        els.empList.innerHTML = filtered.map(function (emp) {
+          const pay = calcPay(emp);
+          const isSelected = emp.id === state.selectedId;
+          return (
+            '<div class="emp-item' + (isSelected ? ' selected' : '') + '" data-id="' + escapeHtml(emp.id) + '">' +
+              '<div class="emp-top">' +
+                '<div class="emp-name-wrap">' +
+                  '<span class="emp-name">' + escapeHtml(emp.name) + '</span>' +
+                  (emp.role ? '<span class="emp-role">' + escapeHtml(emp.role) + '</span>' : '') +
+                '</div>' +
+                '<span class="emp-net' + (pay.net < 0 ? ' negative' : '') + '">' + formatMoney(pay.net) + '</span>' +
+              '</div>' +
+              '<div class="emp-breakdown">' +
+                '<span>基本 ' + formatPlain(pay.base) + '</span>' +
+                '<span>加班 ' + formatPlain(pay.overtime) + '</span>' +
+                '<span>补贴 ' + formatPlain(pay.allowance) + '</span>' +
+                '<span style="color:var(--danger);">扣款 -' + formatPlain(pay.deduction) + '</span>' +
+              '</div>' +
+              '<div class="emp-actions">' +
+                '<button type="button" class="btn btn-sm btn-soft" data-action="preview" data-id="' + escapeHtml(emp.id) + '">查看工资条</button>' +
+                '<button type="button" class="btn btn-sm" data-action="edit" data-id="' + escapeHtml(emp.id) + '">编辑</button>' +
+                '<button type="button" class="btn btn-sm" data-action="copy" data-id="' + escapeHtml(emp.id) + '">复制</button>' +
+                '<button type="button" class="btn btn-sm btn-danger" data-action="delete" data-id="' + escapeHtml(emp.id) + '">删除</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderPreview() {
+        const idx = state.employees.findIndex(function (x) { return x.id === state.selectedId; });
+        const emp = idx >= 0 ? state.employees[idx] : null;
+
+        if (!emp) {
+          els.previewIndexLabel.textContent = '暂无可预览员工';
+          els.previewContainer.innerHTML =
+            '<div class="empty-state" style="background:#fff;">请先添加或选择一名员工，即可实时生成工资条预览。</div>';
+          return;
+        }
+
+        els.previewIndexLabel.textContent = '第 ' + (idx + 1) + ' / ' + state.employees.length + ' 位 · ' + emp.name;
+        els.previewContainer.innerHTML = buildPayslipHtml(emp, idx);
+      }
+
+      function renderAll() {
+        renderStats();
+        renderList();
+        renderPreview();
+      }
+
+      function setMobileTab(tab) {
+        currentMobileTab = tab;
+        const isEdit = tab === 'edit';
+        els.tabEditBtn.classList.toggle('active', isEdit);
+        els.tabPreviewBtn.classList.toggle('active', !isEdit);
+        els.paneEdit.classList.toggle('mobile-hidden', !isEdit);
+        els.panePreview.classList.toggle('mobile-hidden', isEdit);
+      }
+
+      // 纯原生 Canvas 2D 高清 PNG 渲染器（零外部依赖，100% 离线可用）
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const chars = Array.from(String(text || ''));
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (ch === '\n') {
+            lines.push(line);
+            line = '';
+            continue;
+          }
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line !== '') {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines.length ? lines : [''];
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function measureSingleSlipHeight(ctx, emp, cardWidth) {
+        const combinedNotes = [emp.note, state.shopNote].filter(function (s) { return s && s.trim(); }).join(' ｜ ');
+        let noteHeight = 0;
+        if (combinedNotes) {
+          ctx.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+          const lines = wrapCanvasText(ctx, '备注：' + combinedNotes, cardWidth - 72);
+          noteHeight = lines.length * 20 + 22;
+        }
+        // header(84) + meta(78) + table(240) + netbox(76) + noteHeight + sign(48) + padding(40)
+        return 566 + noteHeight;
+      }
+
+      function drawSingleSlip(ctx, emp, idx, startX, startY, cardWidth) {
+        const pay = calcPay(emp);
+        const shopTitle = (state.shopName || '').trim() || '我的小店';
+        const monthText = formatMonthLabel(state.payMonth);
+        const payDateText = state.payDate || '未填';
+        const slipNo = (state.payMonth ? state.payMonth.replace('-', '') : '000000') + '-' + String(idx + 1).padStart(3, '0');
+        const combinedNotes = [emp.note, state.shopNote].filter(function (s) { return s && s.trim(); }).join(' ｜ ');
+        const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+        const fontMono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+        ctx.font = '13px ' + fontSans;
+        const noteLines = combinedNotes ? wrapCanvasText(ctx, '备注：' + combinedNotes, cardWidth - 72) : [];
+        const noteBoxHeight = combinedNotes ? noteLines.length * 20 + 18 : 0;
+        const cardHeight = 566 + (combinedNotes ? noteBoxHeight + 14 : 0);
+
+        // 卡片外框
+        ctx.save();
+        drawRoundedRect(ctx, startX, startY, cardWidth, cardHeight, 14);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+
+        // 裁剪到圆角内绘制顶部深色条
+        ctx.clip();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(startX, startY, cardWidth, 84);
+
+        // 店铺标题与副标题
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 22px ' + fontSans;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(shopTitle, startX + 26, startY + 20);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = '400 13px ' + fontSans;
+        ctx.fillText('员工薪资发放明细单（工资条）', startX + 26, startY + 50);
+
+        // 月份徽章
+        ctx.font = '600 14px ' + fontSans;
+        const badgeW = ctx.measureText(monthText).width + 26;
+        const badgeX = startX + cardWidth - 26 - badgeW;
+        drawRoundedRect(ctx, badgeX, startY + 24, badgeW, 34, 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(monthText, badgeX + badgeW / 2, startY + 41);
+
+        // 员工信息两列
+        let y = startY + 104;
+        const colLeftX = startX + 26;
+        const colMidX = startX + cardWidth / 2 + 12;
+        const colW = cardWidth / 2 - 38;
+
+        const metaPairs = [
+          ['员工姓名', emp.name, colLeftX, y],
+          ['岗位 / 工号', emp.role || '—', colMidX, y],
+          ['发薪日期', payDateText, colLeftX, y + 30],
+          ['单据编号', slipNo, colMidX, y + 30]
+        ];
+
+        ctx.textBaseline = 'top';
+        metaPairs.forEach(function (item) {
+          ctx.font = '400 14px ' + fontSans;
+          ctx.fillStyle = '#64748b';
+          ctx.textAlign = 'left';
+          ctx.fillText(item[0], item[2], item[3]);
+
+          ctx.font = '600 14px ' + fontSans;
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'right';
+          ctx.fillText(item[1], item[2] + colW, item[3]);
+        });
+
+        // 虚线分隔
+        y += 66;
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(startX + 26, y);
+        ctx.lineTo(startX + cardWidth - 26, y);
+        ctx.stroke();
+        ctx.restore();
+
+        // 明细表格
+        y += 16;
+        const tableX = startX + 26;
+        const tableW = cardWidth - 52;
+
+        // 表头
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(tableX, y, tableW, 36);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 13px ' + fontSans;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('薪资项目', tableX + 12, y + 18);
+        ctx.textAlign = 'right';
+        ctx.fillText('金额（人民币）', tableX + tableW - 12, y + 18);
+
+        y += 36;
+        const rows = [
+          { label: '基本工资', amount: formatMoney(pay.base), bold: false, bg: null, color: '#0f172a' },
+          { label: '加班费', amount: formatMoney(pay.overtime), bold: false, bg: null, color: '#0f172a' },
+          { label: '各项补贴', amount: formatMoney(pay.allowance), bold: false, bg: null, color: '#0f172a' },
+          { label: '应发小计', amount: formatMoney(pay.gross), bold: true, bg: '#f8fafc', color: '#0f172a' },
+          { label: '扣款合计', amount: '-' + formatMoney(pay.deduction), bold: false, bg: null, color: '#be123c' }
+        ];
+
+        rows.forEach(function (r) {
+          if (r.bg) {
+            ctx.fillStyle = r.bg;
+            ctx.fillRect(tableX, y, tableW, 40);
+          }
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tableX, y + 40);
+          ctx.lineTo(tableX + tableW, y + 40);
+          ctx.stroke();
+
+          ctx.fillStyle = r.color === '#be123c' ? '#0f172a' : r.color;
+          ctx.font = (r.bold ? '700 ' : '400 ') + '15px ' + fontSans;
+          ctx.textAlign = 'left';
+          ctx.fillText(r.label, tableX + 12, y + 20);
+
+          ctx.fillStyle = r.color;
+          ctx.font = (r.bold ? '700 ' : '500 ') + '15px ' + fontMono;
+          ctx.textAlign = 'right';
+          ctx.fillText(r.amount, tableX + tableW - 12, y + 20);
+          y += 40;
+        });
+
+        // 实发高亮框
+        y += 16;
+        drawRoundedRect(ctx, tableX, y, tableW, 74, 10);
+        ctx.fillStyle = '#f0fdfa';
+        ctx.fill();
+        ctx.strokeStyle = '#99f6e4';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#0f766e';
+        ctx.font = '700 15px ' + fontSans;
+        ctx.fillText('实发工资（净得）', tableX + 16, y + 14);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '400 13px ' + fontSans;
+        ctx.fillText('大写：' + toChineseUppercase(pay.net), tableX + 16, y + 42);
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = pay.net < 0 ? '#be123c' : '#0f766e';
+        ctx.font = '800 28px ' + fontMono;
+        ctx.fillText(formatMoney(pay.net), tableX + tableW - 16, y + 37);
+
+        y += 88;
+
+        // 备注框
+        if (combinedNotes) {
+          drawRoundedRect(ctx, tableX, y, tableW, noteBoxHeight, 8);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+          ctx.fillStyle = '#475569';
+          ctx.font = '400 13px ' + fontSans;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          noteLines.forEach(function (line, i) {
+            ctx.fillText(line, tableX + 12, y + 9 + i * 20);
+          });
+          y += noteBoxHeight + 14;
+        }
+
+        // 签收栏
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tableX, y);
+        ctx.lineTo(tableX + tableW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '400 13px ' + fontSans;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.fillText('制表 / 核发：________________', tableX, y + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText('员工签收：________________', tableX + tableW, y + 14);
+
+        ctx.restore();
+        return cardHeight;
+      }
+
+      function triggerPngDownload(dataUrl, filename, titleText) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        // 同时打开预览弹窗，兼容手机浏览器无法静默下载的情况
+        els.pngModalTitle.textContent = titleText;
+        els.pngModalImg.src = dataUrl;
+        els.pngModalDownloadLink.href = dataUrl;
+        els.pngModalDownloadLink.download = filename;
+        els.pngModal.classList.add('open');
+        showToast('PNG 已生成并开始下载');
+      }
+
+      function exportCurrentPng() {
+        const idx = state.employees.findIndex(function (x) { return x.id === state.selectedId; });
+        if (idx < 0) {
+          showToast('请先选择一名员工');
+          return;
+        }
+        const emp = state.employees[idx];
+        const scale = 2;
+        const pad = 28;
+        const cardWidth = 680;
+        const probeCanvas = document.createElement('canvas');
+        const probeCtx = probeCanvas.getContext('2d');
+        const slipH = measureSingleSlipHeight(probeCtx, emp, cardWidth);
+
+        const totalW = cardWidth + pad * 2;
+        const totalH = slipH + pad * 2;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = totalW * scale;
+        canvas.height = totalH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#eef2f6';
+        ctx.fillRect(0, 0, totalW, totalH);
+        drawSingleSlip(ctx, emp, idx, pad, pad, cardWidth);
+
+        const safeShop = ((state.shopName || '小店').trim() || '小店').replace(/[\\/:*?"<>|]/g, '_');
+        const safeName = (emp.name || '员工').replace(/[\\/:*?"<>|]/g, '_');
+        const filename = safeShop + '_' + formatMonthLabel(state.payMonth) + '_' + safeName + '_工资条.png';
+        triggerPngDownload(canvas.toDataURL('image/png'), filename, emp.name + ' · 工资条 PNG');
+      }
+
+      function exportAllPng() {
+        if (state.employees.length === 0) {
+          showToast('当前没有员工记录');
+          return;
+        }
+        const scale = 2;
+        const pad = 28;
+        const gap = 24;
+        const cardWidth = 680;
+        const headerH = 74;
+        const probeCanvas = document.createElement('canvas');
+        const probeCtx = probeCanvas.getContext('2d');
+
+        let slipsTotalH = 0;
+        let totalNet = 0;
+        state.employees.forEach(function (emp) {
+          slipsTotalH += measureSingleSlipHeight(probeCtx, emp, cardWidth) + gap;
+          totalNet += calcPay(emp).net;
+        });
+
+        const totalW = cardWidth + pad * 2;
+        const totalH = pad + headerH + slipsTotalH + pad;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = totalW * scale;
+        canvas.height = totalH * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#eef2f6';
+        ctx.fillRect(0, 0, totalW, totalH);
+
+        // 顶部汇总说明条
+        const shopTitle = (state.shopName || '').trim() || '我的小店';
+        drawRoundedRect(ctx, pad, pad, cardWidth, 56, 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 16px ' + fontSans;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(shopTitle + ' · ' + formatMonthLabel(state.payMonth) + ' 工资条汇总', pad + 18, pad + 28);
+
+        ctx.fillStyle = '#0f766e';
+        ctx.font = '700 15px ' + fontSans;
+        ctx.textAlign = 'right';
+        ctx.fillText('共 ' + state.employees.length + ' 人 · 实发合计 ' + formatMoney(totalNet), pad + cardWidth - 18, pad + 28);
+
+        let curY = pad + headerH;
+        state.employees.forEach(function (emp, i) {
+          const h = drawSingleSlip(ctx, emp, i, pad, curY, cardWidth);
+          curY += h + gap;
+        });
+
+        const safeShop = ((state.shopName || '小店').trim() || '小店').replace(/[\\/:*?"<>|]/g, '_');
+        const filename = safeShop + '_' + formatMonthLabel(state.payMonth) + '_全部工资条汇总.png';
+        triggerPngDownload(canvas.toDataURL('image/png'), filename, '全部员工工资条汇总 PNG（共 ' + state.employees.length + ' 人）');
+      }
+
+      // 打印功能
+      function printSlips(mode) {
+        if (state.employees.length === 0) {
+          showToast('当前没有可打印的员工记录');
+          return;
+        }
+
+        let list = [];
+        if (mode === 'single') {
+          const idx = state.employees.findIndex(function (x) { return x.id === state.selectedId; });
+          if (idx < 0) {
+            showToast('请先选择一名员工');
+            return;
+          }
+          list = [{ emp: state.employees[idx], idx: idx }];
+        } else {
+          list = state.employees.map(function (emp, idx) {
+            return { emp: emp, idx: idx };
+          });
+        }
+
+        els.printSheet.innerHTML = list.map(function (item, pos) {
+          const showCut = mode === 'all' && pos < list.length - 1;
+          return (
+            '<div class="print-slip-wrap">' +
+              buildPayslipHtml(item.emp, item.idx) +
+              (showCut ? '<div class="cut-line"><span>✂ 沿虚线裁剪</span></div>' : '') +
+            '</div>'
+          );
+        }).join('');
+
+        window.print();
+      }
+
+      // 事件绑定
+      ['input', 'change'].forEach(function (evt) {
+        els.shopName.addEventListener(evt, function () {
+          state.shopName = els.shopName.value;
+          saveState();
+          renderPreview();
+        });
+        els.payMonth.addEventListener(evt, function () {
+          state.payMonth = els.payMonth.value;
+          saveState();
+          renderPreview();
+        });
+        els.payDate.addEventListener(evt, function () {
+          state.payDate = els.payDate.value;
+          saveState();
+          renderPreview();
+        });
+        els.shopNote.addEventListener(evt, function () {
+          state.shopNote = els.shopNote.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      [els.baseSalary, els.overtimePay, els.allowance, els.deduction].forEach(function (input) {
+        input.addEventListener('input', updateLiveCalc);
+      });
+
+      els.form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const name = els.empName.value.trim();
+        if (!name) {
+          showToast('请输入员工姓名');
+          els.empName.focus();
+          return;
+        }
+
+        const record = {
+          id: els.editingId.value || uid(),
+          name: name,
+          role: els.empRole.value.trim(),
+          baseSalary: centsToNum(toCents(els.baseSalary.value)),
+          overtimePay: centsToNum(toCents(els.overtimePay.value)),
+          allowance: centsToNum(toCents(els.allowance.value)),
+          deduction: centsToNum(toCents(els.deduction.value)),
+          note: els.empNote.value.trim()
+        };
+
+        if (els.editingId.value) {
+          const idx = state.employees.findIndex(function (x) { return x.id === els.editingId.value; });
+          if (idx >= 0) {
+            state.employees[idx] = record;
+            state.selectedId = record.id;
+            showToast('已更新「' + record.name + '」的工资信息');
+          }
+        } else {
+          state.employees.push(record);
+          state.selectedId = record.id;
+          showToast('已添加「' + record.name + '」');
+        }
+
+        saveState();
+        resetForm();
+        renderAll();
+      });
+
+      els.resetFormBtn.addEventListener('click', resetForm);
+      els.cancelEditBtn.addEventListener('click', resetForm);
+
+      els.searchInput.addEventListener('input', function () {
+        searchKeyword = els.searchInput.value;
+        renderList();
+      });
+
+      els.empList.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action]');
+        if (btn) {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-id');
+          const action = btn.getAttribute('data-action');
+          if (action === 'preview') {
+            state.selectedId = id;
+            saveState();
+            renderAll();
+            setMobileTab('preview');
+          } else if (action === 'edit') {
+            startEdit(id);
+          } else if (action === 'copy') {
+            const src = state.employees.find(function (x) { return x.id === id; });
+            if (src) {
+              const copy = Object.assign({}, src, {
+                id: uid(),
+                name: src.name + '（复制）'
+              });
+              state.employees.push(copy);
+              state.selectedId = copy.id;
+              saveState();
+              renderAll();
+              showToast('已复制一条记录，可点击编辑修改姓名');
+            }
+          } else if (action === 'delete') {
+            const target = state.employees.find(function (x) { return x.id === id; });
+            if (target && confirm('确定删除员工「' + target.name + '」的工资记录吗？')) {
+              state.employees = state.employees.filter(function (x) { return x.id !== id; });
+              if (state.selectedId === id) {
+                state.selectedId = state.employees[0] ? state.employees[0].id : null;
+              }
+              if (els.editingId.value === id) resetForm();
+              saveState();
+              renderAll();
+              showToast('已删除「' + target.name + '」');
+            }
+          }
+          return;
+        }
+
+        const card = e.target.closest('.emp-item[data-id]');
+        if (card) {
+          state.selectedId = card.getAttribute('data-id');
+          saveState();
+          renderAll();
+        }
+      });
+
+      els.loadSampleBtn.addEventListener('click', function () {
+        const samples = createSampleEmployees();
+        state.employees = state.employees.concat(samples);
+        state.selectedId = samples[0].id;
+        saveState();
+        renderAll();
+        showToast('已填入 2 条示例员工数据');
+      });
+
+      els.clearAllBtn.addEventListener('click', function () {
+        if (state.employees.length === 0) {
+          showToast('列表已经是空的');
+          return;
+        }
+        if (confirm('确定清空全部 ' + state.employees.length + ' 名员工的工资记录吗？此操作无法撤销。')) {
+          state.employees = [];
+          state.selectedId = null;
+          resetForm();
+          saveState();
+          renderAll();
+          showToast('已清空全部员工记录');
+        }
+      });
+
+      // 本地 JSON 备份与恢复
+      els.exportJsonBtn.addEventListener('click', function () {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '小店工资条备份_' + (state.payMonth || getDefaultMonth()) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已导出本地 JSON 备份');
+      });
+
+      els.importJsonBtn.addEventListener('click', function () {
+        els.importJsonFile.value = '';
+        els.importJsonFile.click();
+      });
+
+      els.importJsonFile.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.employees)) {
+              throw new Error('格式无效');
+            }
+            state.shopName = typeof parsed.shopName === 'string' ? parsed.shopName : state.shopName;
+            state.payMonth = typeof parsed.payMonth === 'string' ? parsed.payMonth : state.payMonth;
+            state.payDate = typeof parsed.payDate === 'string' ? parsed.payDate : state.payDate;
+            state.shopNote = typeof parsed.shopNote === 'string' ? parsed.shopNote : state.shopNote;
+            state.employees = parsed.employees.map(function (item) {
+              return {
+                id: item.id || uid(),
+                name: String(item.name || '未命名'),
+                role: String(item.role || ''),
+                baseSalary: centsToNum(toCents(item.baseSalary)),
+                overtimePay: centsToNum(toCents(item.overtimePay)),
+                allowance: centsToNum(toCents(item.allowance)),
+                deduction: centsToNum(toCents(item.deduction)),
+                note: String(item.note || '')
+              };
+            });
+            state.selectedId = state.employees[0] ? state.employees[0].id : null;
+            state.initialized = true;
+            syncShopInputs();
+            saveState();
+            resetForm();
+            renderAll();
+            showToast('已恢复 ' + state.employees.length + ' 条员工记录');
+          } catch (err) {
+            showToast('备份文件格式不正确，无法导入');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      els.exportCurrentPngBtn.addEventListener('click', exportCurrentPng);
+      els.exportAllPngBtn.addEventListener('click', exportAllPng);
+      els.printCurrentBtn.addEventListener('click', function () { printSlips('single'); });
+      els.printAllBtn.addEventListener('click', function () { printSlips('all'); });
+
+      els.tabEditBtn.addEventListener('click', function () { setMobileTab('edit'); });
+      els.tabPreviewBtn.addEventListener('click', function () { setMobileTab('preview'); });
+
+      function closePngModal() {
+        els.pngModal.classList.remove('open');
+      }
+      els.closeModalBtn.addEventListener('click', closePngModal);
+      els.closeModalBtn2.addEventListener('click', closePngModal);
+      els.pngModal.addEventListener('click', function (e) {
+        if (e.target === els.pngModal) closePngModal();
+      });
+
+      // 初始化
+      loadState();
+      syncShopInputs();
+      updateLiveCalc();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

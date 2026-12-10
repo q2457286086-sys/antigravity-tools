@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>快递发货标签打印工具</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #dce2ea;
+      --text: #111827;
+      --text-muted: #5b6575;
+      --primary: #111827;
+      --primary-hover: #273244;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100%;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 按钮系统 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--surface-2);
+      border-color: #c4cdd9;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-accent:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-soft);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* 手机端分段切换 */
+    .mobile-tabs {
+      display: none;
+      position: sticky;
+      top: 61px;
+      z-index: 25;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      gap: 8px;
+    }
+
+    .mobile-tab {
+      flex: 1;
+      min-height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mobile-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      color: inherit;
+    }
+
+    .mobile-tab:not(.active) .count-pill {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    /* 主布局 */
+    .workspace {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left-col,
+    .right-col {
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .panel + .panel {
+      margin-top: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 表单 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 2px;
+    }
+
+    .req {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    .form-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .tag-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #334155;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tag-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* 折叠块 */
+    details.collapsible {
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      margin-top: 12px;
+    }
+
+    details.collapsible summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.collapsible summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.collapsible summary::after {
+      content: "展开";
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    details.collapsible[open] summary::after {
+      content: "收起";
+    }
+
+    .collapsible-body {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 打印与样式设置栏 */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #eef2f6;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* 包裹队列列表 */
+    .queue-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .queue-item {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .queue-item.editing {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .queue-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .queue-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+
+    .queue-idx {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--primary);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .queue-name {
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .queue-phone {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .queue-addr {
+      font-size: 12px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .queue-goods {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 3px;
+    }
+
+    .queue-ops {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: #94a3b8;
+    }
+
+    .icon-btn.del:hover {
+      color: var(--danger);
+      border-color: #fca5a5;
+      background: var(--danger-soft);
+    }
+
+    /* 右侧预览区 */
+    .preview-header-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preview-stats {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      background: #f1f5f9;
+      color: #0f172a;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 标签网格容器 */
+    .labels-stage {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .label-card-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .label-card-bar {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 2px;
+    }
+
+    .label-card-bar-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* ================= 发货标签核心视觉 ================= */
+    .shipping-label {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      color: #000000;
+      border: 3px solid #000000;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-sans);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .shipping-label.size-100x150 {
+      aspect-ratio: 100 / 150;
+    }
+
+    .shipping-label.size-100x100 {
+      aspect-ratio: 1 / 1;
+    }
+
+    .shipping-label.size-100x70 {
+      aspect-ratio: 100 / 70;
+    }
+
+    .shipping-label.size-a4-4 {
+      aspect-ratio: 100 / 141;
+    }
+
+    /* 配色主题 */
+    .shipping-label.theme-red {
+      border-color: #b91c1c;
+    }
+
+    .shipping-label.theme-red .lbl-header {
+      background: #b91c1c;
+      color: #ffffff;
+      border-bottom-color: #b91c1c;
+    }
+
+    .shipping-label.theme-red .lbl-role-badge {
+      background: #b91c1c;
+      color: #ffffff;
+    }
+
+    .shipping-label.theme-red .lbl-note-pill {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    /* 头部 */
+    .lbl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background: #000000;
+      color: #ffffff;
+      border-bottom: 2.5px solid #000000;
+      flex-shrink: 0;
+    }
+
+    .lbl-brand {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lbl-seq {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 900;
+      background: #ffffff;
+      color: #000000;
+      padding: 2px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    /* 收件人 + 电话区 */
+    .lbl-recipient-box {
+      padding: 12px 14px 10px;
+      border-bottom: 2.5px solid #000000;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+
+    .lbl-role-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: #000000;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .lbl-recipient-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lbl-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lbl-name {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.15;
+      word-break: break-all;
+    }
+
+    .lbl-phone {
+      font-family: var(--font-mono);
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1.25;
+      margin-top: 4px;
+      word-break: break-all;
+    }
+
+    /* 地址区 */
+    .lbl-address-box {
+      padding: 12px 14px;
+      border-bottom: 2.5px solid #000000;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 64px;
+    }
+
+    .lbl-section-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #333333;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .lbl-address {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.32;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* 物品区 */
+    .lbl-goods-box {
+      padding: 10px 14px;
+      border-bottom: 2.5px solid #000000;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+
+    .lbl-goods-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .lbl-qty-badge {
+      font-size: 13px;
+      font-weight: 900;
+      border: 2px solid #000000;
+      padding: 1px 8px;
+      border-radius: 4px;
+      background: #ffffff;
+    }
+
+    .lbl-goods-name {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .lbl-note-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border: 2px solid #000000;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 900;
+      background: #ffffff;
+    }
+
+    /* 条码与寄件人底部 */
+    .lbl-footer {
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .lbl-barcode-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .lbl-barcode-svg {
+      width: 100%;
+      height: 36px;
+      display: block;
+    }
+
+    .lbl-barcode-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+    }
+
+    .lbl-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111111;
+      border-top: 1.5px dashed #666666;
+      padding-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* 字号档位 */
+    .shipping-label.font-lg .lbl-name { font-size: 32px; }
+    .shipping-label.font-lg .lbl-phone { font-size: 25px; }
+    .shipping-label.font-lg .lbl-address { font-size: 24px; }
+    .shipping-label.font-lg .lbl-goods-name { font-size: 24px; }
+
+    .shipping-label.font-xl .lbl-name { font-size: 36px; }
+    .shipping-label.font-xl .lbl-phone { font-size: 28px; }
+    .shipping-label.font-xl .lbl-address { font-size: 27px; }
+    .shipping-label.font-xl .lbl-goods-name { font-size: 27px; }
+
+    /* 紧凑小标签尺寸适配 */
+    .shipping-label.size-100x70 .lbl-header { padding: 6px 10px; }
+    .shipping-label.size-100x70 .lbl-recipient-box { padding: 7px 10px; }
+    .shipping-label.size-100x70 .lbl-address-box { padding: 7px 10px; min-height: 44px; }
+    .shipping-label.size-100x70 .lbl-goods-box { padding: 6px 10px; }
+    .shipping-label.size-100x70 .lbl-footer { padding: 5px 10px 6px; gap: 3px; }
+    .shipping-label.size-100x70 .lbl-name { font-size: 22px; }
+    .shipping-label.size-100x70 .lbl-phone { font-size: 18px; margin-top: 2px; }
+    .shipping-label.size-100x70 .lbl-address { font-size: 16px; line-height: 1.25; }
+    .shipping-label.size-100x70 .lbl-goods-name { font-size: 16px; }
+    .shipping-label.size-100x70 .lbl-barcode-svg { height: 24px; }
+    .shipping-label.size-100x70 .lbl-role-badge { width: 26px; height: 26px; font-size: 15px; }
+
+    .shipping-label.size-100x100 .lbl-header { padding: 8px 12px; }
+    .shipping-label.size-100x100 .lbl-recipient-box { padding: 9px 12px; }
+    .shipping-label.size-100x100 .lbl-address-box { padding: 9px 12px; }
+    .shipping-label.size-100x100 .lbl-goods-box { padding: 8px 12px; }
+    .shipping-label.size-100x100 .lbl-barcode-svg { height: 28px; }
+
+    /* 空状态 */
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    .empty-state p {
+      margin: 0 0 16px;
+      font-size: 14px;
+    }
+
+    /* 弹窗（手机端长按保存 PNG / 批量导入） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-preview-img {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 手机端底部操作栏 */
+    .mobile-bottom-bar {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+
+    .mobile-bottom-bar .btn {
+      flex: 1;
+      min-height: 44px;
+    }
+
+    /* ================= 响应式适配（手机端） ================= */
+    @media (max-width: 960px) {
+      .topbar {
+        padding: 10px 14px;
+      }
+
+      .topbar-actions {
+        display: none;
+      }
+
+      .mobile-tabs {
+        display: flex;
+      }
+
+      .mobile-bottom-bar {
+        display: flex;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px 12px 86px;
+        gap: 12px;
+      }
+
+      .left-col[data-hidden="true"],
+      .right-col[data-hidden="true"] {
+        display: none;
+      }
+
+      .input, .textarea, .select {
+        font-size: 16px; /* 防止 iOS 聚焦放大 */
+        min-height: 44px;
+      }
+
+      .btn {
+        min-height: 44px;
+      }
+
+      .labels-stage {
+        grid-template-columns: 1fr;
+      }
+
+      .toast {
+        bottom: 84px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .form-grid,
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-bottom-bar .btn {
+        padding: 0 8px;
+        font-size: 13px;
+      }
+    }
+
+    /* ================= 打印样式优化 ================= */
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+
+      .no-print,
+      .topbar,
+      .mobile-tabs,
+      .mobile-bottom-bar,
+      .left-col,
+      .preview-header-bar,
+      .label-card-bar,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      .workspace {
+        display: block !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .right-col {
+        display: block !important;
+      }
+
+      /* 热敏单张分页模式 */
+      body.print-mode-thermal .labels-stage {
+        display: block !important;
+      }
+
+      body.print-mode-thermal .label-card-wrap {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      body.print-mode-thermal .label-card-wrap:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+
+      body.print-mode-thermal .shipping-label {
+        max-width: none !important;
+        width: 100% !important;
+        height: 100vh !important;
+        aspect-ratio: auto !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        border-width: 2.5px !important;
+      }
+
+      /* A4 四拼裁剪模式 */
+      body.print-mode-a4 .labels-stage {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6mm !important;
+        padding: 4mm !important;
+      }
+
+      body.print-mode-a4 .label-card-wrap {
+        display: block !important;
+        padding: 2mm !important;
+        border: 1px dashed #94a3b8 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      body.print-mode-a4 .shipping-label {
+        max-width: none !important;
+        width: 100% !important;
+        height: 132mm !important;
+        aspect-ratio: auto !important;
+        box-shadow: none !important;
+        border-radius: 2px !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style">@page { size: 100mm 150mm; margin: 2mm; }</style>
+</head>
+<body class="print-mode-thermal">
+  <!-- 顶部栏 -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-badge">发</div>
+      <div>
+        <div class="brand-title">快递发货标签打印工具</div>
+        <div class="brand-sub">大字清晰 · 批量打单 · 热敏/A4优化 · 一键导出PNG</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn" id="btnLoadDemo">载入示例</button>
+      <button type="button" class="btn" id="btnOpenBatchModal">批量粘贴导入</button>
+      <button type="button" class="btn btn-accent" id="btnExportAllMerged">导出汇总 PNG</button>
+      <button type="button" class="btn btn-primary" id="btnPrintTop">打印标签</button>
+    </div>
+  </header>
+
+  <!-- 手机端切换栏 -->
+  <nav class="mobile-tabs no-print" aria-label="视图切换">
+    <button type="button" class="mobile-tab active" id="tabInput">
+      录入与列表 <span class="count-pill" id="mobileTabCountInput">0</span>
+    </button>
+    <button type="button" class="mobile-tab" id="tabPreview">
+      标签预览 <span class="count-pill" id="mobileTabCountPreview">0</span>
+    </button>
+  </nav>
+
+  <!-- 主工作区 -->
+  <main class="workspace">
+    <!-- 左侧：录入、设置与包裹队列 -->
+    <section class="left-col no-print" id="leftCol">
+      <!-- 包裹表单 -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" id="formTitle">新增发货包裹</h2>
+          <button type="button" class="btn btn-sm" id="btnClearForm">重置表单</button>
+        </div>
+
+        <form id="packageForm" autocomplete="off">
+          <div class="form-grid">
+            <div class="field">
+              <label for="fRecipient">收件人 <span class="req">*</span></label>
+              <input id="fRecipient" class="input" type="text" placeholder="例如：陈思远" required />
+            </div>
+            <div class="field">
+              <label for="fPhone">联系电话 <span class="req">*</span></label>
+              <input id="fPhone" class="input" type="tel" placeholder="例如：13800138000" required />
+            </div>
+            <div class="field full">
+              <label for="fAddress">收货地址 <span class="req">*</span></label>
+              <textarea id="fAddress" class="textarea" rows="2" placeholder="省 / 市 / 区 / 街道门牌号，尽量完整清晰" required></textarea>
+            </div>
+            <div class="field full">
+              <label for="fItem">物品名称 <span class="req">*</span></label>
+              <input id="fItem" class="input" type="text" placeholder="例如：手作陶瓷马克杯（白色礼盒装）" required />
+            </div>
+            <div class="field">
+              <label for="fQty">数量 / 件数</label>
+              <input id="fQty" class="input" type="text" placeholder="例如：1件 / 2盒" value="1件" />
+            </div>
+            <div class="field">
+              <label for="fTracking">单号 / 编号（可选）</label>
+              <input id="fTracking" class="input" type="text" placeholder="留空自动生成流水号" />
+            </div>
+            <div class="field full">
+              <label for="fNote">醒目备注（可选）</label>
+              <input id="fNote" class="input" type="text" placeholder="例如：易碎品 轻拿轻放 / 当面验货" />
+              <div class="quick-tags">
+                <button type="button" class="tag-chip" data-note="易碎品 轻拿轻放">+ 易碎品</button>
+                <button type="button" class="tag-chip" data-note="防潮防压 勿倒置">+ 防潮防压</button>
+                <button type="button" class="tag-chip" data-note="生鲜急件 优先派送">+ 生鲜急件</button>
+                <button type="button" class="tag-chip" data-note="贵重物品 务必本人签收">+ 贵重物品</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btnSubmitPkg">添加到发货列表</button>
+            <button type="button" class="btn" id="btnCancelEdit" style="display:none;">取消编辑</button>
+          </div>
+        </form>
+
+        <!-- 智能识别单条粘贴 -->
+        <details class="collapsible">
+          <summary>智能粘贴识别（直接贴微信地址）</summary>
+          <div class="collapsible-body">
+            <textarea id="smartPasteInput" class="textarea" rows="3" placeholder="例如：林小雨 13912345678 浙江省杭州市西湖区文三路90号东部软件园3栋 蓝牙降噪耳机"></textarea>
+            <button type="button" class="btn btn-sm btn-accent" id="btnSmartParse">识别并填入上方表单</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- 打印与标签样式设置 -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">标签样式与打印设置</h2>
+        </div>
+
+        <div class="settings-grid">
+          <div class="field">
+            <label for="sPaperSize">纸张 / 标签尺寸</label>
+            <select id="sPaperSize" class="select">
+              <option value="100x150">热敏标准 100×150 mm</option>
+              <option value="100x100">热敏方形 100×100 mm</option>
+              <option value="100x70">热敏小贴 100×70 mm</option>
+              <option value="a4-4">A4 普通纸（4张/页拼版）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sFontScale">大字号档位</label>
+            <select id="sFontScale" class="select">
+              <option value="md">标准大字</option>
+              <option value="lg" selected>特大清晰（推荐）</option>
+              <option value="xl">超大醒目</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sTheme">标签配色</label>
+            <select id="sTheme" class="select">
+              <option value="bw">热敏纯黑高对比</option>
+              <option value="red">醒目红黑（彩打/PNG）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sShopTitle">抬头名称</label>
+            <input id="sShopTitle" class="input" type="text" value="发货面单" placeholder="如：XX精选发货单" />
+          </div>
+          <div class="field full">
+            <label for="sSender">寄件人信息（可选，全局复用）</label>
+            <input id="sSender" class="input" type="text" placeholder="例如：寄：星河仓 13600001234（留空不显示）" />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="sShowBarcode" checked />
+            显示条码编号
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="sMaskPhone" />
+            手机号中间打码
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="sShowDate" checked />
+            显示发货日期
+          </label>
+        </div>
+      </div>
+
+      <!-- 批量包裹列表 -->
+      <div class="panel">
+        <div class="queue-toolbar">
+          <h2 class="panel-title">发货包裹列表 (<span id="queueCount">0</span>)</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btnBatchInline">批量导入</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btnClearAll">清空</button>
+          </div>
+        </div>
+
+        <div id="queueList" class="queue-list"></div>
+      </div>
+    </section>
+
+    <!-- 右侧：实时标签预览与导出 -->
+    <section class="right-col" id="rightCol">
+      <div class="preview-header-bar no-print">
+        <div class="preview-stats">
+          <span>实时标签预览</span>
+          <span class="stat-badge" id="statSummary">共 0 个包裹</span>
+          <span class="stat-badge" id="statSize">100×150 mm</span>
+        </div>
+        <div class="preview-actions">
+          <button type="button" class="btn btn-sm" id="btnExportSeparate">逐张导出 PNG</button>
+          <button type="button" class="btn btn-sm btn-accent" id="btnExportMerged">合并导出大图 PNG</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnPrintMain">打印全部</button>
+        </div>
+      </div>
+
+      <div id="labelsStage" class="labels-stage"></div>
+    </section>
+  </main>
+
+  <!-- 手机端底部固定操作栏 -->
+  <div class="mobile-bottom-bar no-print">
+    <button type="button" class="btn" id="btnMobileBatch">批量导入</button>
+    <button type="button" class="btn btn-accent" id="btnMobileExport">导出 PNG</button>
+    <button type="button" class="btn btn-primary" id="btnMobilePrint">打印</button>
+  </div>
+
+  <!-- 批量导入弹窗 -->
+  <div class="modal-backdrop no-print" id="batchModal" role="dialog" aria-modal="true" aria-labelledby="batchModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="batchModalTitle">批量导入多个包裹</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseBatchModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="hint-text">
+          每行输入 1 个包裹，支持用 <strong>中文/英文逗号、竖线 | 或制表符（Excel直接复制）</strong> 分隔：<br />
+          格式：<code>收件人, 电话, 收货地址, 物品名称, 数量(可选), 备注(可选)</code>
+        </div>
+        <textarea id="batchTextarea" class="textarea" rows="8" placeholder="张三, 13800138000, 北京市朝阳区建国路88号SOHO现代城A座1201, 无线机械键盘, 1件, 易碎品&#10;李四, 13912345678, 上海市浦东新区世纪大道100号, 手冲咖啡壶礼盒, 2盒, 轻拿轻放&#10;王五, 13788889999, 广东省深圳市南山区深南大道9988号, 定制帆布袋, 5个"></textarea>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btnFillBatchSample">填入批量示例</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btnCancelBatch">取消</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmBatch">解析并批量添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PNG 预览与下载弹窗（完美兼容手机端长按保存） -->
+  <div class="modal-backdrop no-print" id="pngModal" role="dialog" aria-modal="true" aria-labelledby="pngModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="pngModalTitle">PNG 图片已生成</h3>
+        <button type="button" class="btn btn-sm" id="btnClosePngModal">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="hint-text" id="pngModalHint">
+          已生成高清 PNG 标签图。电脑端点击下方按钮直接下载；手机端若未自动保存，可<strong>长按下方图片保存到相册</strong>。
+        </div>
+        <img id="pngPreviewImg" class="modal-preview-img" alt="发货标签PNG预览" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btnClosePngFoot">关闭</button>
+        <a id="pngDownloadLink" class="btn btn-primary" download="shipping-label.png" href="#">下载 PNG 文件</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast no-print" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY_PKGS = 'shipping_label_tool_pkgs_v1';
+      const STORAGE_KEY_CFG = 'shipping_label_tool_cfg_v1';
+
+      const PAPER_SPECS = {
+        '100x150': { label: '100×150 mm', cssPage: '100mm 150mm', w: 1200, h: 1800, mode: 'thermal' },
+        '100x100': { label: '100×100 mm', cssPage: '100mm 100mm', w: 1200, h: 1200, mode: 'thermal' },
+        '100x70':  { label: '100×70 mm',  cssPage: '100mm 70mm',  w: 1200, h: 840,  mode: 'thermal' },
+        'a4-4':    { label: 'A4 四拼版',   cssPage: 'A4 portrait', w: 1200, h: 1692, mode: 'a4' }
+      };
+
+      const DEMO_PACKAGES = [
+        {
+          id: uid(),
+          recipient: '林知夏',
+          phone: '13823456789',
+          address: '广东省深圳市南山区粤海街道科苑南路3099号中国储能大厦18楼',
+          itemName: '景德镇手作青瓷茶具套装（礼盒装）',
+          qty: '1套',
+          tracking: '',
+          note: '易碎品 轻拿轻放'
+        },
+        {
+          id: uid(),
+          recipient: '周明远',
+          phone: '13987654321',
+          address: '浙江省杭州市余杭区文一西路969号西溪园区3号楼西门快递柜',
+          itemName: '机械键盘静音轴定制版（87键 奶白）',
+          qty: '2盒',
+          tracking: 'SF1098234712',
+          note: '防潮防压 勿倒置'
+        },
+        {
+          id: uid(),
+          recipient: '陈佳宁',
+          phone: '18611223344',
+          address: '北京市海淀区中关村大街27号中关村大厦906室',
+          itemName: '云南高山冷萃咖啡豆 250g×3袋',
+          qty: '3袋',
+          tracking: '',
+          note: ''
+        }
+      ];
+
+      // Code 39 编码表（纯离线矢量/Canvas条码）
+      const CODE39 = {
+        '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
+        '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
+        '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', 'A': 'wnnnnwnnw', 'B': 'nnwnnwnnw',
+        'C': 'wnwnnwnnn', 'D': 'nnnnwwnnw', 'E': 'wnnnwwnnn', 'F': 'nnwnwwnnn',
+        'G': 'nnnnnwwnw', 'H': 'wnnnnwwnn', 'I': 'nnwnnwwnn', 'J': 'nnnnwwwnn',
+        'K': 'wnnnnnnww', 'L': 'nnwnnnnww', 'M': 'wnwnnnnwn', 'N': 'nnnnwnnww',
+        'O': 'wnnnwnnwn', 'P': 'nnwnwnnwn', 'Q': 'nnnnnnwww', 'R': 'wnnnnnwwn',
+        'S': 'nnwnnnwwn', 'T': 'nnnnwnwwn', 'U': 'wwnnnnnnw', 'V': 'nwwnnnnnw',
+        'W': 'wwwnnnnnn', 'X': 'nwnnwnnnw', 'Y': 'wwnnwnnnn', 'Z': 'nwwnwnnnn',
+        '-': 'nwnnnnwnw', '.': 'wwnnnnwnn', ' ': 'nwwnnnwnn', '*': 'nwnnwnwnn'
+      };
+
+      const state = {
+        packages: [],
+        editingId: null,
+        mobileTab: 'input',
+        config: {
+          paperSize: '100x150',
+          fontScale: 'lg',
+          theme: 'bw',
+          shopTitle: '发货面单',
+          sender: '',
+          showBarcode: true,
+          maskPhone: false,
+          showDate: true
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        form: $('packageForm'),
+        formTitle: $('formTitle'),
+        fRecipient: $('fRecipient'),
+        fPhone: $('fPhone'),
+        fAddress: $('fAddress'),
+        fItem: $('fItem'),
+        fQty: $('fQty'),
+        fTracking: $('fTracking'),
+        fNote: $('fNote'),
+        btnSubmitPkg: $('btnSubmitPkg'),
+        btnCancelEdit: $('btnCancelEdit'),
+        btnClearForm: $('btnClearForm'),
+        smartPasteInput: $('smartPasteInput'),
+        btnSmartParse: $('btnSmartParse'),
+        sPaperSize: $('sPaperSize'),
+        sFontScale: $('sFontScale'),
+        sTheme: $('sTheme'),
+        sShopTitle: $('sShopTitle'),
+        sSender: $('sSender'),
+        sShowBarcode: $('sShowBarcode'),
+        sMaskPhone: $('sMaskPhone'),
+        sShowDate: $('sShowDate'),
+        queueCount: $('queueCount'),
+        queueList: $('queueList'),
+        labelsStage: $('labelsStage'),
+        statSummary: $('statSummary'),
+        statSize: $('statSize'),
+        leftCol: $('leftCol'),
+        rightCol: $('rightCol'),
+        tabInput: $('tabInput'),
+        tabPreview: $('tabPreview'),
+        mobileTabCountInput: $('mobileTabCountInput'),
+        mobileTabCountPreview: $('mobileTabCountPreview'),
+        dynamicPageStyle: $('dynamic-page-style'),
+        batchModal: $('batchModal'),
+        batchTextarea: $('batchTextarea'),
+        pngModal: $('pngModal'),
+        pngPreviewImg: $('pngPreviewImg'),
+        pngDownloadLink: $('pngDownloadLink'),
+        pngModalTitle: $('pngModalTitle'),
+        toast: $('toast')
+      };
+
+      function uid() {
+        return 'pkg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getTodayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function getCompactDate() {
+        return getTodayStr().replace(/-/g, '');
+      }
+
+      function formatPhone(raw, mask) {
+        const clean = String(raw || '').trim();
+        const digits = clean.replace(/\D/g, '');
+        if (digits.length === 11 && digits.startsWith('1')) {
+          if (mask) return `${digits.slice(0, 3)} **** ${digits.slice(7)}`;
+          return `${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`;
+        }
+        if (mask && digits.length >= 7) {
+          return digits.slice(0, 3) + '****' + digits.slice(-3);
+        }
+        return clean;
+      }
+
+      function getBarcodeValue(pkg, index) {
+        const custom = String(pkg.tracking || '').trim().toUpperCase().replace(/[^0-9A-Z\-\. ]/g, '');
+        if (custom) return custom;
+        const seq = String(index + 1).padStart(2, '0');
+        return `PKG-${getCompactDate()}-${seq}`;
+      }
+
+      function encodeCode39Bars(text) {
+        const safe = ('*' + String(text || 'PKG').toUpperCase().replace(/[^0-9A-Z\-\. ]/g, '') + '*');
+        const bars = [];
+        for (let i = 0; i < safe.length; i++) {
+          const pattern = CODE39[safe[i]] || CODE39['-'];
+          for (let j = 0; j < pattern.length; j++) {
+            const isBar = j % 2 === 0;
+            const width = pattern[j] === 'w' ? 3 : 1;
+            bars.push({ isBar, width });
+          }
+          if (i < safe.length - 1) {
+            bars.push({ isBar: false, width: 1 });
+          }
+        }
+        return bars;
+      }
+
+      function renderBarcodeSvg(text) {
+        const bars = encodeCode39Bars(text);
+        let totalUnits = 0;
+        for (const b of bars) totalUnits += b.width;
+        let x = 0;
+        const rects = [];
+        for (const b of bars) {
+          if (b.isBar) {
+            rects.push(`<rect x="${x}" y="0" width="${b.width}" height="40" fill="#000"/>`);
+          }
+          x += b.width;
+        }
+        return `<svg class="lbl-barcode-svg" viewBox="0 0 ${totalUnits} 40" preserveAspectRatio="none" aria-hidden="true">${rects.join('')}</svg>`;
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_PKGS, JSON.stringify(state.packages));
+          localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(state.config));
+        } catch (e) {
+          // 忽略无痕模式等存储受限情况
+        }
+      }
+
+      function loadState() {
+        try {
+          const rawCfg = localStorage.getItem(STORAGE_KEY_CFG);
+          if (rawCfg) {
+            const parsedCfg = JSON.parse(rawCfg);
+            if (parsedCfg && typeof parsedCfg === 'object') {
+              Object.assign(state.config, parsedCfg);
+            }
+          }
+          const rawPkgs = localStorage.getItem(STORAGE_KEY_PKGS);
+          if (rawPkgs) {
+            const parsedPkgs = JSON.parse(rawPkgs);
+            if (Array.isArray(parsedPkgs)) {
+              state.packages = parsedPkgs;
+            }
+          }
+        } catch (e) {
+          // 忽略解析异常
+        }
+        if (state.packages.length === 0) {
+          state.packages = DEMO_PACKAGES.map((p) => ({ ...p, id: uid() }));
+        }
+      }
+
+      function syncConfigInputs() {
+        els.sPaperSize.value = state.config.paperSize;
+        els.sFontScale.value = state.config.fontScale;
+        els.sTheme.value = state.config.theme;
+        els.sShopTitle.value = state.config.shopTitle;
+        els.sSender.value = state.config.sender;
+        els.sShowBarcode.checked = !!state.config.showBarcode;
+        els.sMaskPhone.checked = !!state.config.maskPhone;
+        els.sShowDate.checked = !!state.config.showDate;
+        applyPrintPageStyle();
+      }
+
+      function applyPrintPageStyle() {
+        const spec = PAPER_SPECS[state.config.paperSize] || PAPER_SPECS['100x150'];
+        document.body.classList.remove('print-mode-thermal', 'print-mode-a4');
+        document.body.classList.add(spec.mode === 'a4' ? 'print-mode-a4' : 'print-mode-thermal');
+        const margin = spec.mode === 'a4' ? '6mm' : '2mm';
+        els.dynamicPageStyle.textContent = `@page { size: ${spec.cssPage}; margin: ${margin}; }`;
+      }
+
+      function buildLabelHtml(pkg, index, total) {
+        const cfg = state.config;
+        const sizeClass = `size-${cfg.paperSize}`;
+        const fontClass = `font-${cfg.fontScale}`;
+        const themeClass = cfg.theme === 'red' ? 'theme-red' : 'theme-bw';
+        const seqStr = `#${String(index + 1).padStart(2, '0')} / ${total}`;
+        const phoneStr = formatPhone(pkg.phone, cfg.maskPhone);
+        const barcodeVal = getBarcodeValue(pkg, index);
+        const titleText = cfg.shopTitle.trim() || '发货面单';
+        const qtyHtml = pkg.qty ? `<span class="lbl-qty-badge">${escapeHtml(pkg.qty)}</span>` : '';
+        const noteHtml = pkg.note ? `<div class="lbl-note-pill">★ ${escapeHtml(pkg.note)}</div>` : '';
+        const barcodeHtml = cfg.showBarcode
+          ? `<div class="lbl-barcode-wrap">${renderBarcodeSvg(barcodeVal)}<div class="lbl-barcode-text">${escapeHtml(barcodeVal)}</div></div>`
+          : '';
+        const metaParts = [];
+        if (cfg.sender.trim()) metaParts.push(`<span>${escapeHtml(cfg.sender.trim())}</span>`);
+        if (cfg.showDate) metaParts.push(`<span>发货日期：${getTodayStr()}</span>`);
+        const metaHtml = metaParts.length ? `<div class="lbl-meta-row">${metaParts.join('')}</div>` : '';
+
+        return `
+          <article class="shipping-label ${sizeClass} ${fontClass} ${themeClass}" data-id="${escapeHtml(pkg.id)}">
+            <div class="lbl-header">
+              <div class="lbl-brand">${escapeHtml(titleText)}</div>
+              <div class="lbl-seq">${seqStr}</div>
+            </div>
+            <div class="lbl-recipient-box">
+              <div class="lbl-role-badge">收</div>
+              <div class="lbl-recipient-main">
+                <div class="lbl-name-row">
+                  <div class="lbl-name">${escapeHtml(pkg.recipient)}</div>
+                </div>
+                <div class="lbl-phone">${escapeHtml(phoneStr)}</div>
+              </div>
+            </div>
+            <div class="lbl-address-box">
+              <div class="lbl-section-tag">收货地址</div>
+              <div class="lbl-address">${escapeHtml(pkg.address)}</div>
+            </div>
+            <div class="lbl-goods-box">
+              <div class="lbl-goods-top">
+                <div class="lbl-section-tag" style="margin:0;">物品名称</div>
+                ${qtyHtml}
+              </div>
+              <div class="lbl-goods-name">${escapeHtml(pkg.itemName)}</div>
+              ${noteHtml}
+            </div>
+            ${(barcodeHtml || metaHtml) ? `<div class="lbl-footer">${barcodeHtml}${metaHtml}</div>` : ''}
+          </article>
+        `;
+      }
+
+      function renderQueue() {
+        const list = state.packages;
+        els.queueCount.textContent = String(list.length);
+        els.mobileTabCountInput.textContent = String(list.length);
+        els.mobileTabCountPreview.textContent = String(list.length);
+
+        if (list.length === 0) {
+          els.queueList.innerHTML = `<div class="hint-text" style="text-align:center; padding:18px 8px;">暂无包裹，请在上方添加或点击「批量导入」</div>`;
+          return;
+        }
+
+        els.queueList.innerHTML = list.map((pkg, idx) => {
+          const editingClass = state.editingId === pkg.id ? 'editing' : '';
+          return `
+            <div class="queue-item ${editingClass}" data-id="${escapeHtml(pkg.id)}">
+              <div class="queue-item-body">
+                <div class="queue-item-top">
+                  <span class="queue-idx">#${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="queue-name">${escapeHtml(pkg.recipient)}</span>
+                  <span class="queue-phone">${escapeHtml(pkg.phone)}</span>
+                </div>
+                <div class="queue-addr" title="${escapeHtml(pkg.address)}">${escapeHtml(pkg.address)}</div>
+                <div class="queue-goods">物品：${escapeHtml(pkg.itemName)}${pkg.qty ? ' · ' + escapeHtml(pkg.qty) : ''}</div>
+              </div>
+              <div class="queue-ops">
+                <button type="button" class="icon-btn" data-act="edit" data-id="${escapeHtml(pkg.id)}" title="编辑">编</button>
+                <button type="button" class="icon-btn" data-act="dup" data-id="${escapeHtml(pkg.id)}" title="复制一份">复</button>
+                <button type="button" class="icon-btn del" data-act="del" data-id="${escapeHtml(pkg.id)}" title="删除">删</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderLabels() {
+        const list = state.packages;
+        const spec = PAPER_SPECS[state.config.paperSize] || PAPER_SPECS['100x150'];
+        els.statSummary.textContent = `共 ${list.length} 个包裹`;
+        els.statSize.textContent = spec.label;
+
+        if (list.length === 0) {
+          els.labelsStage.innerHTML = `
+            <div class="empty-state no-print">
+              <h3>还没有发货标签</h3>
+              <p>在左侧填写收件人、电话、地址和物品名称，或批量粘贴导入多个包裹，即可实时生成大字清晰标签。</p>
+              <button type="button" class="btn btn-primary" id="btnEmptyDemo">载入 3 个示例包裹</button>
+            </div>
+          `;
+          const btn = $('btnEmptyDemo');
+          if (btn) btn.addEventListener('click', loadDemoPackages);
+          return;
+        }
+
+        els.labelsStage.innerHTML = list.map((pkg, idx) => `
+          <div class="label-card-wrap">
+            <div class="label-card-bar no-print">
+              <span>包裹 #${String(idx + 1).padStart(2, '0')} · ${escapeHtml(pkg.recipient)}</span>
+              <div class="label-card-bar-actions">
+                <button type="button" class="btn btn-sm" data-card-act="edit" data-id="${escapeHtml(pkg.id)}">编辑</button>
+                <button type="button" class="btn btn-sm btn-accent" data-card-act="png" data-idx="${idx}">导出 PNG</button>
+              </div>
+            </div>
+            ${buildLabelHtml(pkg, idx, list.length)}
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        applyPrintPageStyle();
+        renderQueue();
+        renderLabels();
+        saveState();
+      }
+
+      function resetForm() {
+        state.editingId = null;
+        els.form.reset();
+        els.fQty.value = '1件';
+        els.formTitle.textContent = '新增发货包裹';
+        els.btnSubmitPkg.textContent = '添加到发货列表';
+        els.btnCancelEdit.style.display = 'none';
+        renderQueue();
+      }
+
+      function startEdit(id) {
+        const pkg = state.packages.find((p) => p.id === id);
+        if (!pkg) return;
+        state.editingId = pkg.id;
+        els.fRecipient.value = pkg.recipient;
+        els.fPhone.value = pkg.phone;
+        els.fAddress.value = pkg.address;
+        els.fItem.value = pkg.itemName;
+        els.fQty.value = pkg.qty || '';
+        els.fTracking.value = pkg.tracking || '';
+        els.fNote.value = pkg.note || '';
+        els.formTitle.textContent = `正在编辑：${pkg.recipient}`;
+        els.btnSubmitPkg.textContent = '保存修改';
+        els.btnCancelEdit.style.display = 'inline-flex';
+        setMobileTab('input');
+        els.fRecipient.focus();
+        renderQueue();
+      }
+
+      function loadDemoPackages() {
+        state.packages = DEMO_PACKAGES.map((p) => ({ ...p, id: uid() }));
+        resetForm();
+        renderAll();
+        showToast('已载入 3 个示例包裹');
+      }
+
+      // 智能识别单条微信地址文本
+      function parseSmartText(raw) {
+        const text = String(raw || '').replace(/\r/g, ' ').replace(/\n+/g, ' ').trim();
+        if (!text) return null;
+
+        // 提取手机号或座机
+        const phoneMatch = text.match(/(?:(?:\+?86[-\s]?)?1[3-9]\d[\s-]?\d{4}[\s-]?\d{4}|0\d{2,3}[-\s]?\d{7,8})/);
+        let phone = '';
+        let rest = text;
+        if (phoneMatch) {
+          phone = phoneMatch[0].replace(/[\s-]/g, '').replace(/^\+?86/, '');
+          rest = (text.slice(0, phoneMatch.index) + ' ' + text.slice(phoneMatch.index + phoneMatch[0].length)).trim();
+        }
+
+        // 去掉常见前缀词
+        rest = rest
+          .replace(/(?:收件人|收货人|姓名|联系人|电话|手机|地址|收货地址|物品|商品)\s*[:：]/g, ' ')
+          .replace(/[，,;；|]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const tokens = rest.split(' ').filter(Boolean);
+        let recipient = '';
+        let address = '';
+        let itemName = '';
+
+        if (tokens.length === 1) {
+          address = tokens[0];
+        } else if (tokens.length === 2) {
+          if (tokens[0].length <= 5) {
+            recipient = tokens[0];
+            address = tokens[1];
+          } else {
+            address = tokens[0];
+            itemName = tokens[1];
+          }
+        } else if (tokens.length >= 3) {
+          // 寻找最像地址的片段（含省市区县路街道号楼室等字样或最长片段）
+          const addrRegex = /(省|市|区|县|镇|乡|街|道|路|巷|弄|号|栋|楼|室|村|大厦|小区|花园|广场)/;
+          let addrIdx = tokens.findIndex((t) => addrRegex.test(t));
+          if (addrIdx === -1) {
+            addrIdx = tokens.reduce((best, cur, i, arr) => (cur.length > arr[best].length ? i : best), 0);
+          }
+          if (addrIdx === 0) {
+            address = tokens[0];
+            recipient = tokens[1].length <= 5 ? tokens[1] : '';
+            itemName = tokens.slice(recipient ? 2 : 1).join(' ');
+          } else {
+            recipient = tokens[0];
+            address = tokens[addrIdx];
+            const others = tokens.filter((_, i) => i !== 0 && i !== addrIdx);
+            itemName = others.join(' ');
+          }
+        }
+
+        return { recipient, phone, address, itemName };
+      }
+
+      // 批量多行解析
+      function parseBatchLines(rawText) {
+        const lines = String(rawText || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const added = [];
+        for (const line of lines) {
+          // 优先按 Tab / 竖线 / 中英文逗号拆分
+          let parts = [];
+          if (line.includes('\t')) {
+            parts = line.split('\t').map((s) => s.trim());
+          } else if (line.includes('|')) {
+            parts = line.split('|').map((s) => s.trim());
+          } else if (/[，,]/.test(line)) {
+            parts = line.split(/[，,]/).map((s) => s.trim());
+          }
+
+          if (parts.length >= 4) {
+            added.push({
+              id: uid(),
+              recipient: parts[0] || '未填收件人',
+              phone: parts[1] || '未填电话',
+              address: parts[2] || '未填地址',
+              itemName: parts[3] || '未填物品',
+              qty: parts[4] || '1件',
+              tracking: '',
+              note: parts[5] || ''
+            });
+          } else {
+            // 退回智能解析单行
+            const smart = parseSmartText(line);
+            if (smart && (smart.recipient || smart.phone || smart.address)) {
+              added.push({
+                id: uid(),
+                recipient: smart.recipient || '未填收件人',
+                phone: smart.phone || '未填电话',
+                address: smart.address || line,
+                itemName: smart.itemName || '普通包裹',
+                qty: '1件',
+                tracking: '',
+                note: ''
+              });
+            }
+          }
+        }
+        return added;
+      }
+
+      // ================= 纯本地高清 Canvas PNG 渲染引擎 =================
+      function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+        const raw = String(text || '');
+        const paragraphs = raw.split(/\r?\n/);
+        const lines = [];
+
+        for (const para of paragraphs) {
+          if (!para) {
+            lines.push('');
+            continue;
+          }
+          let cur = '';
+          for (let i = 0; i < para.length; i++) {
+            const ch = para[i];
+            const test = cur + ch;
+            if (ctx.measureText(test).width > maxWidth && cur) {
+              lines.push(cur);
+              cur = ch;
+              if (maxLines && lines.length >= maxLines) break;
+            } else {
+              cur = test;
+            }
+          }
+          if (cur && (!maxLines || lines.length < maxLines)) {
+            lines.push(cur);
+          }
+          if (maxLines && lines.length >= maxLines) break;
+        }
+
+        if (maxLines && lines.length > maxLines) {
+          lines.length = maxLines;
+        }
+        if (maxLines && lines.length === maxLines) {
+          const lastIdx = maxLines - 1;
+          while (ctx.measureText(lines[lastIdx]).width > maxWidth && lines[lastIdx].length > 1) {
+            lines[lastIdx] = lines[lastIdx].slice(0, -1);
+          }
+        }
+        return lines;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawBarcodeOnCanvas(ctx, text, x, y, width, height) {
+        const bars = encodeCode39Bars(text);
+        let totalUnits = 0;
+        for (const b of bars) totalUnits += b.width;
+        const unitW = width / totalUnits;
+        let curX = x;
+        ctx.fillStyle = '#000000';
+        for (const b of bars) {
+          const w = b.width * unitW;
+          if (b.isBar) {
+            ctx.fillRect(curX, y, Math.max(1, w), height);
+          }
+          curX += w;
+        }
+      }
+
+      function renderLabelToCanvas(pkg, index, total) {
+        const cfg = state.config;
+        const spec = PAPER_SPECS[cfg.paperSize] || PAPER_SPECS['100x150'];
+        const W = spec.w;
+        const H = spec.h;
+        const compact = cfg.paperSize === '100x70';
+        const square = cfg.paperSize === '100x100';
+
+        const scaleMult = cfg.fontScale === 'xl' ? 1.18 : cfg.fontScale === 'lg' ? 1.08 : 0.96;
+        const accentColor = cfg.theme === 'red' ? '#b91c1c' : '#000000';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Arial, sans-serif';
+        const fontMono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+        // 纯白背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // 外框
+        const padOuter = 18;
+        const boxX = padOuter;
+        const boxY = padOuter;
+        const boxW = W - padOuter * 2;
+        const boxH = H - padOuter * 2;
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 8;
+        drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 16);
+        ctx.stroke();
+
+        // 裁剪内部区域
+        ctx.save();
+        drawRoundedRect(ctx, boxX + 4, boxY + 4, boxW - 8, boxH - 8, 12);
+        ctx.clip();
+
+        const innerX = boxX + 4;
+        const innerW = boxW - 8;
+        const px = compact ? 32 : 42;
+        let curY = boxY + 4;
+
+        // 1. 顶部黑/红抬头栏
+        const headerH = compact ? 84 : 112;
+        ctx.fillStyle = accentColor;
+        ctx.fillRect(innerX, curY, innerW, headerH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${compact ? 38 : 48}px ${fontSans}`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        const titleText = cfg.shopTitle.trim() || '发货面单';
+        ctx.fillText(titleText, innerX + px, curY + headerH / 2, innerW - 280);
+
+        // 序号白底徽标
+        const seqText = `#${String(index + 1).padStart(2, '0')} / ${total}`;
+        ctx.font = `900 ${compact ? 34 : 42}px ${fontMono}`;
+        const seqW = ctx.measureText(seqText).width + 36;
+        const seqH = compact ? 52 : 66;
+        const seqX = innerX + innerW - px - seqW;
+        const seqY = curY + (headerH - seqH) / 2;
+        ctx.fillStyle = '#ffffff';
+        drawRoundedRect(ctx, seqX, seqY, seqW, seqH, 10);
+        ctx.fill();
+        ctx.fillStyle = '#000000';
+        ctx.textAlign = 'center';
+        ctx.fillText(seqText, seqX + seqW / 2, curY + headerH / 2 + 2);
+        ctx.textAlign = 'left';
+
+        curY += headerH;
+
+        // 2. 收件人 + 电话
+        const recPadY = compact ? 22 : 34;
+        const badgeSize = compact ? 74 : 96;
+        const nameFontSize = Math.round((compact ? 58 : 78) * scaleMult);
+        const phoneFontSize = Math.round((compact ? 48 : 64) * scaleMult);
+        const recH = recPadY * 2 + nameFontSize + phoneFontSize + (compact ? 18 : 26);
+
+        // 「收」徽标
+        ctx.fillStyle = accentColor;
+        drawRoundedRect(ctx, innerX + px, curY + recPadY + 4, badgeSize, badgeSize, 14);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.round(badgeSize * 0.6)}px ${fontSans}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('收', innerX + px + badgeSize / 2, curY + recPadY + 4 + badgeSize / 2 + 2);
+        ctx.textAlign = 'left';
+
+        const textStartX = innerX + px + badgeSize + 28;
+        const textMaxW = innerX + innerW - px - textStartX;
+
+        ctx.fillStyle = '#000000';
+        ctx.textBaseline = 'top';
+        ctx.font = `900 ${nameFontSize}px ${fontSans}`;
+        ctx.fillText(pkg.recipient, textStartX, curY + recPadY, textMaxW);
+
+        ctx.font = `900 ${phoneFontSize}px ${fontMono}`;
+        const phoneStr = formatPhone(pkg.phone, cfg.maskPhone);
+        ctx.fillText(phoneStr, textStartX, curY + recPadY + nameFontSize + (compact ? 14 : 22), textMaxW);
+
+        curY += recH;
+        // 分隔线
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(innerX, curY, innerW, 6);
+        curY += 6;
+
+        // 预先计算底部（条码 + 寄件人/日期）高度与物品区高度，把剩余空间全部留给大字地址区
+        const hasMeta = Boolean(cfg.sender.trim() || cfg.showDate);
+        const barcodeBlockH = cfg.showBarcode ? (compact ? 92 : 138) : 0;
+        const metaBlockH = hasMeta ? (compact ? 54 : 68) : 0;
+        const footerH = (barcodeBlockH || metaBlockH) ? (barcodeBlockH + metaBlockH + (compact ? 16 : 28)) : 0;
+
+        // 物品区高度动态估算
+        const goodsFontSize = Math.round((compact ? 44 : square ? 54 : 62) * scaleMult);
+        const goodsLineH = Math.round(goodsFontSize * 1.28);
+        ctx.font = `900 ${goodsFontSize}px ${fontSans}`;
+        const goodsLines = wrapCanvasText(ctx, pkg.itemName, innerW - px * 2, compact ? 2 : 3);
+        const noteExtra = pkg.note ? (compact ? 58 : 74) : 0;
+        const goodsPadY = compact ? 18 : 28;
+        const goodsTagH = compact ? 34 : 44;
+        const goodsH = goodsPadY * 2 + goodsTagH + goodsLines.length * goodsLineH + noteExtra;
+
+        const bottomLimit = boxY + boxH - 4;
+        const addrAreaH = Math.max(compact ? 150 : 240, bottomLimit - curY - goodsH - footerH - 12);
+
+        // 3. 地址区
+        const addrTagFont = compact ? 24 : 30;
+        ctx.fillStyle = '#333333';
+        ctx.font = `800 ${addrTagFont}px ${fontSans}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText('收货地址', innerX + px, curY + (compact ? 14 : 24));
+
+        // 自动适配地址字号确保完全装下
+        let addrFontSize = Math.round((compact ? 44 : square ? 54 : 64) * scaleMult);
+        const addrTop = curY + (compact ? 14 : 24) + addrTagFont + 12;
+        const addrAvailH = addrAreaH - (compact ? 28 : 48) - addrTagFont - 12;
+        let addrLines = [];
+        while (addrFontSize >= 30) {
+          ctx.font = `800 ${addrFontSize}px ${fontSans}`;
+          addrLines = wrapCanvasText(ctx, pkg.address, innerW - px * 2, 0);
+          const needH = addrLines.length * Math.round(addrFontSize * 1.32);
+          if (needH <= addrAvailH) break;
+          addrFontSize -= 4;
+        }
+        const addrLineH = Math.round(addrFontSize * 1.32);
+        const addrTotalH = addrLines.length * addrLineH;
+        const addrStartY = addrTop + Math.max(0, (addrAvailH - addrTotalH) / 2);
+
+        ctx.fillStyle = '#000000';
+        ctx.font = `800 ${addrFontSize}px ${fontSans}`;
+        addrLines.forEach((line, i) => {
+          ctx.fillText(line, innerX + px, addrStartY + i * addrLineH);
+        });
+
+        curY += addrAreaH;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(innerX, curY, innerW, 6);
+        curY += 6;
+
+        // 4. 物品区
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(innerX, curY, innerW, goodsH);
+
+        ctx.fillStyle = '#333333';
+        ctx.font = `800 ${compact ? 24 : 30}px ${fontSans}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText('物品名称', innerX + px, curY + goodsPadY);
+
+        if (pkg.qty) {
+          ctx.font = `900 ${compact ? 28 : 34}px ${fontSans}`;
+          const qW = ctx.measureText(pkg.qty).width + 32;
+          const qH = compact ? 40 : 48;
+          const qX = innerX + innerW - px - qW;
+          const qY = curY + goodsPadY - 6;
+          ctx.fillStyle = '#ffffff';
+          drawRoundedRect(ctx, qX, qY, qW, qH, 8);
+          ctx.fill();
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.fillStyle = '#000000';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pkg.qty, qX + qW / 2, qY + qH / 2 + 1);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+        }
+
+        ctx.fillStyle = '#000000';
+        ctx.font = `900 ${goodsFontSize}px ${fontSans}`;
+        const goodsTextY = curY + goodsPadY + goodsTagH;
+        goodsLines.forEach((line, i) => {
+          ctx.fillText(line, innerX + px, goodsTextY + i * goodsLineH);
+        });
+
+        if (pkg.note) {
+          const noteY = goodsTextY + goodsLines.length * goodsLineH + 10;
+          const noteText = `★ ${pkg.note}`;
+          ctx.font = `900 ${compact ? 28 : 34}px ${fontSans}`;
+          const nW = Math.min(innerW - px * 2, ctx.measureText(noteText).width + 32);
+          const nH = compact ? 44 : 54;
+          ctx.fillStyle = cfg.theme === 'red' ? '#fee2e2' : '#ffffff';
+          drawRoundedRect(ctx, innerX + px, noteY, nW, nH, 8);
+          ctx.fill();
+          ctx.strokeStyle = accentColor;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.fillStyle = accentColor;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(noteText, innerX + px + 16, noteY + nH / 2 + 1, nW - 32);
+          ctx.textBaseline = 'top';
+        }
+
+        curY += goodsH;
+
+        // 5. 底部条码与寄件人信息
+        if (footerH > 0) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(innerX, curY, innerW, 6);
+          curY += 6;
+
+          let fY = curY + (compact ? 10 : 18);
+          if (cfg.showBarcode) {
+            const codeVal = getBarcodeValue(pkg, index);
+            const bcH = compact ? 52 : 86;
+            drawBarcodeOnCanvas(ctx, codeVal, innerX + px, fY, innerW - px * 2, bcH);
+            ctx.fillStyle = '#000000';
+            ctx.font = `800 ${compact ? 24 : 30}px ${fontMono}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(codeVal, innerX + innerW / 2, fY + bcH + 6);
+            ctx.textAlign = 'left';
+            fY += barcodeBlockH;
+          }
+
+          if (hasMeta) {
+            ctx.strokeStyle = '#666666';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.beginPath();
+            ctx.moveTo(innerX + px, fY);
+            ctx.lineTo(innerX + innerW - px, fY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#111111';
+            ctx.font = `700 ${compact ? 24 : 28}px ${fontSans}`;
+            ctx.textBaseline = 'middle';
+            const metaY = fY + (compact ? 28 : 36);
+            if (cfg.sender.trim()) {
+              ctx.textAlign = 'left';
+              ctx.fillText(cfg.sender.trim(), innerX + px, metaY, innerW - px * 2 - (cfg.showDate ? 260 : 0));
+            }
+            if (cfg.showDate) {
+              ctx.textAlign = 'right';
+              ctx.fillText(`发货日期：${getTodayStr()}`, innerX + innerW - px, metaY);
+              ctx.textAlign = 'left';
+            }
+          }
+        }
+
+        ctx.restore();
+        return canvas;
+      }
+
+      function openPngModal(dataUrl, filename, titleText) {
+        els.pngModalTitle.textContent = titleText || 'PNG 标签图已生成';
+        els.pngPreviewImg.src = dataUrl;
+        els.pngDownloadLink.href = dataUrl;
+        els.pngDownloadLink.download = filename;
+        els.pngModal.classList.add('open');
+      }
+
+      function triggerDownload(dataUrl, filename) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      function exportSinglePng(idx) {
+        const pkg = state.packages[idx];
+        if (!pkg) return;
+        const canvas = renderLabelToCanvas(pkg, idx, state.packages.length);
+        const dataUrl = canvas.toDataURL('image/png');
+        const safeName = (pkg.recipient || 'label').replace(/[\\/:*?"<>|\s]/g, '');
+        const filename = `发货标签_${String(idx + 1).padStart(2, '0')}_${safeName}_${getCompactDate()}.png`;
+
+        // 桌面端自动下载并同时弹出预览，手机端可在弹窗长按保存或点击下载
+        const isMobile = window.matchMedia('(max-width: 960px)').matches;
+        if (!isMobile) {
+          triggerDownload(dataUrl, filename);
+          showToast(`已导出：${filename}`);
+        } else {
+          openPngModal(dataUrl, filename, `包裹 #${String(idx + 1).padStart(2, '0')} PNG`);
+        }
+      }
+
+      function exportMergedPng() {
+        const list = state.packages;
+        if (list.length === 0) {
+          showToast('请先添加至少一个包裹');
+          return;
+        }
+        if (list.length === 1) {
+          const canvas = renderLabelToCanvas(list[0], 0, 1);
+          const dataUrl = canvas.toDataURL('image/png');
+          const filename = `发货标签_01_${getCompactDate()}.png`;
+          openPngModal(dataUrl, filename, '发货标签 PNG 已生成');
+          return;
+        }
+
+        const canvases = list.map((p, i) => renderLabelToCanvas(p, i, list.length));
+        const itemW = canvases[0].width;
+        const itemH = canvases[0].height;
+        const cols = list.length >= 2 ? 2 : 1;
+        const rows = Math.ceil(list.length / cols);
+        const gap = 36;
+        const pad = 40;
+
+        // 限制最大画布尺寸防止移动端内存溢出
+        const rawW = pad * 2 + cols * itemW + (cols - 1) * gap;
+        const rawH = pad * 2 + rows * itemH + (rows - 1) * gap;
+        const maxDim = 8000;
+        const scale = Math.min(1, maxDim / Math.max(rawW, rawH));
+
+        const merged = document.createElement('canvas');
+        merged.width = Math.round(rawW * scale);
+        merged.height = Math.round(rawH * scale);
+        const ctx = merged.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, rawW, rawH);
+
+        canvases.forEach((cv, i) => {
+          const c = i % cols;
+          const r = Math.floor(i / cols);
+          const x = pad + c * (itemW + gap);
+          const y = pad + r * (itemH + gap);
+          ctx.drawImage(cv, x, y);
+        });
+
+        const dataUrl = merged.toDataURL('image/png');
+        const filename = `发货标签汇总_${list.length}个包裹_${getCompactDate()}.png`;
+        openPngModal(dataUrl, filename, `已合并导出 ${list.length} 张标签 PNG`);
+      }
+
+      function exportSeparatePngs() {
+        const list = state.packages;
+        if (list.length === 0) {
+          showToast('请先添加至少一个包裹');
+          return;
+        }
+        list.forEach((pkg, idx) => {
+          setTimeout(() => {
+            const canvas = renderLabelToCanvas(pkg, idx, list.length);
+            const dataUrl = canvas.toDataURL('image/png');
+            const safeName = (pkg.recipient || 'label').replace(/[\\/:*?"<>|\s]/g, '');
+            const filename = `发货标签_${String(idx + 1).padStart(2, '0')}_${safeName}_${getCompactDate()}.png`;
+            triggerDownload(dataUrl, filename);
+          }, idx * 220);
+        });
+        showToast(`正在逐张导出 ${list.length} 张 PNG（如浏览器拦截多文件下载，请点“合并导出大图 PNG”）`);
+      }
+
+      function doPrint() {
+        if (state.packages.length === 0) {
+          showToast('请先添加至少一个包裹再打印');
+          return;
+        }
+        applyPrintPageStyle();
+        window.print();
+      }
+
+      function setMobileTab(tab) {
+        state.mobileTab = tab;
+        const isInput = tab === 'input';
+        els.tabInput.classList.toggle('active', isInput);
+        els.tabPreview.classList.toggle('active', !isInput);
+        els.leftCol.dataset.hidden = isInput ? 'false' : 'true';
+        els.rightCol.dataset.hidden = isInput ? 'true' : 'false';
+      }
+
+      // ================= 事件绑定 =================
+      els.form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const recipient = els.fRecipient.value.trim();
+        const phone = els.fPhone.value.trim();
+        const address = els.fAddress.value.trim();
+        const itemName = els.fItem.value.trim();
+        const qty = els.fQty.value.trim();
+        const tracking = els.fTracking.value.trim();
+        const note = els.fNote.value.trim();
+
+        if (!recipient || !phone || !address || !itemName) {
+          showToast('请完整填写收件人、电话、地址和物品名称');
+          return;
+        }
+
+        if (state.editingId) {
+          const target = state.packages.find((p) => p.id === state.editingId);
+          if (target) {
+            Object.assign(target, { recipient, phone, address, itemName, qty, tracking, note });
+            showToast(`已更新包裹：${recipient}`);
+          }
+          resetForm();
+        } else {
+          state.packages.push({
+            id: uid(),
+            recipient,
+            phone,
+            address,
+            itemName,
+            qty,
+            tracking,
+            note
+          });
+          resetForm();
+          showToast(`已添加包裹：${recipient}（共 ${state.packages.length} 个）`);
+        }
+        renderAll();
+      });
+
+      els.btnCancelEdit.addEventListener('click', resetForm);
+      els.btnClearForm.addEventListener('click', () => {
+        resetForm();
+        showToast('表单已重置');
+      });
+
+      // 快捷备注标签
+      document.querySelectorAll('.tag-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const val = chip.getAttribute('data-note') || '';
+          const cur = els.fNote.value.trim();
+          if (!cur) {
+            els.fNote.value = val;
+          } else if (!cur.includes(val)) {
+            els.fNote.value = `${cur} / ${val}`;
+          }
+        });
+      });
+
+      // 智能粘贴单条识别
+      els.btnSmartParse.addEventListener('click', () => {
+        const parsed = parseSmartText(els.smartPasteInput.value);
+        if (!parsed) {
+          showToast('请先粘贴包含收件信息的文本');
+          return;
+        }
+        if (parsed.recipient) els.fRecipient.value = parsed.recipient;
+        if (parsed.phone) els.fPhone.value = parsed.phone;
+        if (parsed.address) els.fAddress.value = parsed.address;
+        if (parsed.itemName) els.fItem.value = parsed.itemName;
+        showToast('已识别并填入表单，请核对后添加');
+      });
+
+      // 设置项监听
+      const bindCfg = (el, key, isCheck = false) => {
+        const evt = isCheck || el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(evt, () => {
+          state.config[key] = isCheck ? el.checked : el.value;
+          renderAll();
+        });
+      };
+      bindCfg(els.sPaperSize, 'paperSize');
+      bindCfg(els.sFontScale, 'fontScale');
+      bindCfg(els.sTheme, 'theme');
+      bindCfg(els.sShopTitle, 'shopTitle');
+      bindCfg(els.sSender, 'sender');
+      bindCfg(els.sShowBarcode, 'showBarcode', true);
+      bindCfg(els.sMaskPhone, 'maskPhone', true);
+      bindCfg(els.sShowDate, 'showDate', true);
+
+      // 队列列表操作
+      els.queueList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const act = btn.dataset.act;
+        const id = btn.dataset.id;
+        const idx = state.packages.findIndex((p) => p.id === id);
+        if (idx === -1) return;
+
+        if (act === 'edit') {
+          startEdit(id);
+        } else if (act === 'dup') {
+          const copy = { ...state.packages[idx], id: uid() };
+          state.packages.splice(idx + 1, 0, copy);
+          renderAll();
+          showToast(`已复制包裹：${copy.recipient}`);
+        } else if (act === 'del') {
+          const removed = state.packages.splice(idx, 1)[0];
+          if (state.editingId === id) resetForm();
+          renderAll();
+          showToast(`已删除：${removed.recipient}`);
+        }
+      });
+
+      // 预览卡片上的快捷操作
+      els.labelsStage.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-card-act]');
+        if (!btn) return;
+        const act = btn.dataset.cardAct;
+        if (act === 'edit') {
+          startEdit(btn.dataset.id);
+        } else if (act === 'png') {
+          exportSinglePng(Number(btn.dataset.idx));
+        }
+      });
+
+      // 批量弹窗控制
+      const openBatchModal = () => {
+        els.batchModal.classList.add('open');
+        els.batchTextarea.focus();
+      };
+      const closeBatchModal = () => els.batchModal.classList.remove('open');
+
+      $('btnOpenBatchModal').addEventListener('click', openBatchModal);
+      $('btnBatchInline').addEventListener('click', openBatchModal);
+      $('btnMobileBatch').addEventListener('click', openBatchModal);
+      $('btnCloseBatchModal').addEventListener('click', closeBatchModal);
+      $('btnCancelBatch').addEventListener('click', closeBatchModal);
+      els.batchModal.addEventListener('click', (e) => {
+        if (e.target === els.batchModal) closeBatchModal();
+      });
+
+      $('btnFillBatchSample').addEventListener('click', () => {
+        els.batchTextarea.value = [
+          '赵云帆, 13800138001, 上海市静安区南京西路1266号恒隆广场2期25楼, 保温随行杯（雾霾蓝）, 2个, 易碎品',
+          '孙悦溪, 13911223344, 四川省成都市高新区天府大道北段1700号环球中心E2区, 手工桂花糕礼盒, 3盒, 防压',
+          '吴浩然, 18566778899, 江苏省南京市玄武区中山路18号德基广场二期, 便携折叠支架, 1件'
+        ].join('\n');
+      });
+
+      $('btnConfirmBatch').addEventListener('click', () => {
+        const items = parseBatchLines(els.batchTextarea.value);
+        if (items.length === 0) {
+          showToast('未识别到有效包裹，请检查输入格式');
+          return;
+        }
+        state.packages.push(...items);
+        els.batchTextarea.value = '';
+        closeBatchModal();
+        renderAll();
+        showToast(`成功批量添加 ${items.length} 个包裹`);
+        if (window.matchMedia('(max-width: 960px)').matches) {
+          setMobileTab('preview');
+        }
+      });
+
+      // PNG 弹窗关闭
+      const closePngModal = () => els.pngModal.classList.remove('open');
+      $('btnClosePngModal').addEventListener('click', closePngModal);
+      $('btnClosePngFoot').addEventListener('click', closePngModal);
+      els.pngModal.addEventListener('click', (e) => {
+        if (e.target === els.pngModal) closePngModal();
+      });
+
+      // 顶部/预览区/手机底部按钮
+      $('btnLoadDemo').addEventListener('click', loadDemoPackages);
+      $('btnClearAll').addEventListener('click', () => {
+        if (state.packages.length === 0) return;
+        if (!window.confirm(`确定清空全部 ${state.packages.length} 个包裹吗？`)) return;
+        state.packages = [];
+        resetForm();
+        renderAll();
+        showToast('已清空所有包裹');
+      });
+
+      $('btnPrintTop').addEventListener('click', doPrint);
+      $('btnPrintMain').addEventListener('click', doPrint);
+      $('btnMobilePrint').addEventListener('click', doPrint);
+
+      $('btnExportAllMerged').addEventListener('click', exportMergedPng);
+      $('btnExportMerged').addEventListener('click', exportMergedPng);
+      $('btnMobileExport').addEventListener('click', exportMergedPng);
+      $('btnExportSeparate').addEventListener('click', exportSeparatePngs);
+
+      // 手机端 Tab 切换
+      els.tabInput.addEventListener('click', () => setMobileTab('input'));
+      els.tabPreview.addEventListener('click', () => setMobileTab('preview'));
+
+      // 初始化
+      loadState();
+      syncConfigInputs();
+      setMobileTab('input');
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
