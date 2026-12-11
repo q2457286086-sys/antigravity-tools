@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>房东租金台账</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --red-bg: #fef2f2;
+      --red-soft: #fff5f5;
+      --red-border: #fca5a5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .month-picker {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .month-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 11px;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+    }
+
+    .month-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .month-input-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .month-input {
+      border: none;
+      background: transparent;
+      padding: 7px 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      min-height: 38px;
+      cursor: pointer;
+    }
+
+    .month-input:focus {
+      outline: none;
+      background: var(--primary-soft);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      min-height: 38px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 1px 3px rgba(29, 78, 216, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: var(--red-dark);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      min-height: 32px;
+      font-size: 13px;
+    }
+
+    /* 逾期提醒横幅 */
+    .overdue-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-left: 4px solid var(--red);
+      color: var(--red-dark);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .overdue-banner.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .overdue-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .overdue-link-btn {
+      border: 1px solid var(--red-border);
+      background: #fff;
+      color: var(--red-dark);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .overdue-link-btn:hover {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    /* 汇总统计卡片 */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-card.has-overdue {
+      border-color: var(--red-border);
+      background: linear-gradient(180deg, #fff8f8 0%, #ffffff 100%);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .stat-value.collected {
+      color: var(--green);
+    }
+
+    .stat-value.unpaid {
+      color: var(--amber);
+    }
+
+    .stat-card.has-overdue .stat-value.unpaid {
+      color: var(--red);
+    }
+
+    .stat-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-meta .overdue-tag {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+      width: 0%;
+    }
+
+    /* 主列表卡片 */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 34px;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .tab-btn.tab-overdue.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .tab-count {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 200px;
+      max-width: 280px;
+    }
+
+    .search-box input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px 7px 34px;
+      font-size: 14px;
+      background: var(--surface-soft);
+      min-height: 36px;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* 桌面表格 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr.row-overdue {
+      background: var(--red-soft);
+    }
+
+    tbody tr.row-overdue:hover {
+      background: #fee2e2;
+    }
+
+    tbody tr.row-overdue td:first-child {
+      box-shadow: inset 4px 0 0 var(--red);
+    }
+
+    tbody td {
+      padding: 14px 16px;
+      vertical-align: middle;
+    }
+
+    .room-badge {
+      display: inline-block;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      background: #f1f5f9;
+      padding: 3px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    tr.row-overdue .room-badge {
+      background: #fee2e2;
+      color: var(--red-dark);
+    }
+
+    .tenant-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .tenant-extra {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .lease-tag {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+    }
+
+    .lease-tag.soon {
+      background: var(--amber-bg);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .lease-tag.expired {
+      background: var(--red-bg);
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .rent-amount {
+      font-weight: 700;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+
+    tr.row-overdue .rent-amount {
+      color: var(--red);
+    }
+
+    .due-text {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .due-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* 状态徽章 */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-paid {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .status-overdue {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .status-today {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .status-pending {
+      background: #f1f5f9;
+      color: var(--text-secondary);
+    }
+
+    .paid-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* 操作列 */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .toggle-pay-btn {
+      border-radius: 7px;
+      padding: 6px 12px;
+      min-height: 34px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+
+    .toggle-pay-btn.mark-paid {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .toggle-pay-btn.mark-paid:hover {
+      background: #166534;
+    }
+
+    .toggle-pay-btn.mark-unpaid {
+      background: #fff;
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+
+    .toggle-pay-btn.mark-unpaid:hover {
+      background: #f8fafc;
+      color: var(--text);
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-secondary);
+      border-radius: 7px;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn.delete:hover {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    /* 移动端卡片列表 */
+    .mobile-list {
+      display: none;
+    }
+
+    .mobile-card {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .mobile-card:last-child {
+      border-bottom: none;
+    }
+
+    .mobile-card.row-overdue {
+      background: var(--red-soft);
+      border-left: 4px solid var(--red);
+    }
+
+    .mc-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .mc-room-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mc-mid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .mc-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mc-actions .toggle-pay-btn {
+      flex: 1;
+      min-height: 40px;
+    }
+
+    .mc-actions .icon-btn {
+      width: 40px;
+      height: 40px;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 52px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      margin: 12px 0 6px;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 0 18px;
+      font-size: 14px;
+    }
+
+    .empty-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* 底部数据管理栏 */
+    .footer-bar {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .text-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 4px 6px;
+      font-size: 12px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .text-btn:hover {
+      color: var(--primary);
+    }
+
+    /* 弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      animation: modalIn 0.15s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .req {
+      color: var(--red);
+      margin-left: 2px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 14px;
+      background: #fff;
+      min-height: 40px;
+      width: 100%;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .form-error {
+      display: none;
+      background: var(--red-bg);
+      color: var(--red-dark);
+      border: 1px solid var(--red-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 760px) {
+      .app {
+        padding: 14px 12px 40px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .topbar-controls {
+        justify-content: space-between;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 14px 16px;
+      }
+
+      .stat-value {
+        font-size: 24px;
+      }
+
+      .table-wrap {
+        display: none;
+      }
+
+      .mobile-list {
+        display: block;
+      }
+
+      .search-box {
+        max-width: none;
+        flex: 1 1 100%;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            <path d="M9 21v-6h6v6"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>房东租金台账</h1>
+          <div class="brand-sub" id="todayLabel">本地离线保存 · 刷新不丢失</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="month-picker" aria-label="账期月份切换">
+          <button type="button" class="month-btn" id="prevMonthBtn" title="上个月" aria-label="上个月">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="month-input-wrap">
+            <input type="month" id="monthInput" class="month-input" aria-label="选择账期月份" />
+          </div>
+          <button type="button" class="month-btn" id="nextMonthBtn" title="下个月" aria-label="下个月">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+        <button type="button" class="btn btn-secondary" id="currentMonthBtn">本月</button>
+        <button type="button" class="btn btn-primary" id="addTenantBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          录入租户
+        </button>
+      </div>
+    </header>
+
+    <!-- 逾期提醒横幅 -->
+    <div class="overdue-banner" id="overdueBanner" role="alert">
+      <div class="overdue-banner-left">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <span id="overdueBannerText"></span>
+      </div>
+      <button type="button" class="overdue-link-btn" id="filterOverdueQuickBtn">只看逾期</button>
+    </div>
+
+    <!-- 本月汇总统计 -->
+    <section class="summary-grid" aria-label="本月租金汇总">
+      <div class="stat-card">
+        <div class="stat-label">
+          <span id="expectedTitle">本月应收总额</span>
+          <span class="num" id="totalCountLabel">0 户</span>
+        </div>
+        <div class="stat-value num" id="expectedTotal">¥0</div>
+        <div class="stat-meta">
+          <span id="monthLabelMeta">--</span>
+          <span id="rateLabel" class="num">收齐率 0%</span>
+        </div>
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">
+          <span>本月已收总额</span>
+          <span class="num" id="paidCountLabel">0 户已收</span>
+        </div>
+        <div class="stat-value collected num" id="paidTotal">¥0</div>
+        <div class="stat-meta">
+          <span>已确认收款</span>
+          <span id="paidPercentMeta" class="num">--</span>
+        </div>
+      </div>
+
+      <div class="stat-card" id="unpaidCard">
+        <div class="stat-label">
+          <span>本月未收总额</span>
+          <span class="num" id="unpaidCountLabel">0 户未收</span>
+        </div>
+        <div class="stat-value unpaid num" id="unpaidTotal">¥0</div>
+        <div class="stat-meta">
+          <span id="unpaidDetailMeta">暂无未收款项</span>
+          <span class="overdue-tag num" id="overdueSummaryTag"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 列表面板 -->
+    <main class="panel">
+      <div class="toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="状态筛选">
+          <button type="button" class="tab-btn active" data-filter="all">全部 <span class="tab-count num" id="cntAll">0</span></button>
+          <button type="button" class="tab-btn" data-filter="unpaid">未收 <span class="tab-count num" id="cntUnpaid">0</span></button>
+          <button type="button" class="tab-btn tab-overdue" data-filter="overdue">逾期未收 <span class="tab-count num" id="cntOverdue">0</span></button>
+          <button type="button" class="tab-btn" data-filter="paid">已收 <span class="tab-count num" id="cntPaid">0</span></button>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="search" id="searchInput" placeholder="搜索房间号、租户或备注..." aria-label="搜索房间号、租户或备注" />
+        </div>
+      </div>
+
+      <!-- 桌面端表格 -->
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>房间</th>
+              <th>租户信息</th>
+              <th>月租</th>
+              <th>本月到期日</th>
+              <th>收款状态</th>
+              <th style="text-align:right;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 移动端卡片列表 -->
+      <div class="mobile-list" id="mobileList"></div>
+
+      <!-- 空状态 -->
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+          <line x1="8" y1="15" x2="16" y2="15"></line>
+        </svg>
+        <h3 id="emptyTitle">还没有租户记录</h3>
+        <p id="emptyDesc">点击上方「录入租户」添加房间、月租与每月到期日，系统会自动统计本月应收与逾期提醒。</p>
+        <div class="empty-actions" id="emptyActions">
+          <button type="button" class="btn btn-primary" id="emptyAddBtn">录入第一个租户</button>
+          <button type="button" class="btn btn-secondary" id="loadSampleBtn">填入 3 条示例数据体验</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部数据备份栏 -->
+    <footer class="footer-bar">
+      <span id="storageInfo">数据自动保存在当前浏览器本地，离线可用</span>
+      <div class="footer-actions">
+        <button type="button" class="text-btn" id="exportBtn">导出备份(JSON)</button>
+        <button type="button" class="text-btn" id="importBtn">导入恢复</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;" />
+      </div>
+    </footer>
+  </div>
+
+  <!-- 录入/编辑租户弹窗 -->
+  <div class="modal-backdrop" id="tenantModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">录入租户</h2>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="关闭">&times;</button>
+      </div>
+      <form id="tenantForm" novalidate>
+        <div class="modal-body">
+          <div class="form-error" id="formError" role="alert"></div>
+          <input type="hidden" id="tenantId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="roomInput">房间号 <span class="req">*</span></label>
+              <input type="text" id="roomInput" placeholder="如：101、A栋302" maxlength="30" required />
+            </div>
+            <div class="form-group">
+              <label for="nameInput">租户姓名 <span class="req">*</span></label>
+              <input type="text" id="nameInput" placeholder="如：张先生" maxlength="30" required />
+            </div>
+            <div class="form-group">
+              <label for="rentInput">月租（元） <span class="req">*</span></label>
+              <input type="number" id="rentInput" placeholder="如：2500" min="0.01" step="0.01" inputmode="decimal" required />
+            </div>
+            <div class="form-group">
+              <label for="dueDayInput">每月到期日（1-31号） <span class="req">*</span></label>
+              <input type="number" id="dueDayInput" placeholder="如：5" min="1" max="31" step="1" inputmode="numeric" required />
+            </div>
+            <div class="form-group full">
+              <label for="leaseEndInput">合同到期日（选填）</label>
+              <input type="date" id="leaseEndInput" />
+              <div class="form-hint">用于标记租约到期提醒；每月是否逾期以“每月到期日”为准</div>
+            </div>
+            <div class="form-group full">
+              <label for="noteInput">备注 / 联系电话（选填）</label>
+              <input type="text" id="noteInput" placeholder="如：138****0000 · 押一付一" maxlength="80" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveTenantBtn">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 删除确认弹窗 -->
+  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle">确认删除租户</h2>
+        <button type="button" class="modal-close" id="closeDeleteBtn" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteConfirmText" style="margin:0;color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">取消</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'landlord_rent_ledger_v1';
+
+      // 状态
+      var state = {
+        tenants: [],
+        payments: {}, // { "YYYY-MM": { [tenantId]: { paid: true, paidAt: "YYYY-MM-DD" } } }
+        currentMonth: getTodayMonthKey(),
+        filter: 'all', // all | unpaid | overdue | paid
+        search: '',
+        pendingDeleteId: null
+      };
+
+      // DOM 引用
+      var el = {
+        todayLabel: document.getElementById('todayLabel'),
+        monthInput: document.getElementById('monthInput'),
+        prevMonthBtn: document.getElementById('prevMonthBtn'),
+        nextMonthBtn: document.getElementById('nextMonthBtn'),
+        currentMonthBtn: document.getElementById('currentMonthBtn'),
+        addTenantBtn: document.getElementById('addTenantBtn'),
+        overdueBanner: document.getElementById('overdueBanner'),
+        overdueBannerText: document.getElementById('overdueBannerText'),
+        filterOverdueQuickBtn: document.getElementById('filterOverdueQuickBtn'),
+        expectedTitle: document.getElementById('expectedTitle'),
+        totalCountLabel: document.getElementById('totalCountLabel'),
+        expectedTotal: document.getElementById('expectedTotal'),
+        monthLabelMeta: document.getElementById('monthLabelMeta'),
+        rateLabel: document.getElementById('rateLabel'),
+        progressFill: document.getElementById('progressFill'),
+        paidCountLabel: document.getElementById('paidCountLabel'),
+        paidTotal: document.getElementById('paidTotal'),
+        paidPercentMeta: document.getElementById('paidPercentMeta'),
+        unpaidCard: document.getElementById('unpaidCard'),
+        unpaidCountLabel: document.getElementById('unpaidCountLabel'),
+        unpaidTotal: document.getElementById('unpaidTotal'),
+        unpaidDetailMeta: document.getElementById('unpaidDetailMeta'),
+        overdueSummaryTag: document.getElementById('overdueSummaryTag'),
+        cntAll: document.getElementById('cntAll'),
+        cntUnpaid: document.getElementById('cntUnpaid'),
+        cntOverdue: document.getElementById('cntOverdue'),
+        cntPaid: document.getElementById('cntPaid'),
+        searchInput: document.getElementById('searchInput'),
+        tableWrap: document.getElementById('tableWrap'),
+        tableBody: document.getElementById('tableBody'),
+        mobileList: document.getElementById('mobileList'),
+        emptyState: document.getElementById('emptyState'),
+        emptyTitle: document.getElementById('emptyTitle'),
+        emptyDesc: document.getElementById('emptyDesc'),
+        emptyActions: document.getElementById('emptyActions'),
+        emptyAddBtn: document.getElementById('emptyAddBtn'),
+        loadSampleBtn: document.getElementById('loadSampleBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        importBtn: document.getElementById('importBtn'),
+        importFileInput: document.getElementById('importFileInput'),
+        storageInfo: document.getElementById('storageInfo'),
+        tenantModal: document.getElementById('tenantModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        cancelModalBtn: document.getElementById('cancelModalBtn'),
+        tenantForm: document.getElementById('tenantForm'),
+        formError: document.getElementById('formError'),
+        tenantId: document.getElementById('tenantId'),
+        roomInput: document.getElementById('roomInput'),
+        nameInput: document.getElementById('nameInput'),
+        rentInput: document.getElementById('rentInput'),
+        dueDayInput: document.getElementById('dueDayInput'),
+        leaseEndInput: document.getElementById('leaseEndInput'),
+        noteInput: document.getElementById('noteInput'),
+        deleteModal: document.getElementById('deleteModal'),
+        deleteConfirmText: document.getElementById('deleteConfirmText'),
+        closeDeleteBtn: document.getElementById('closeDeleteBtn'),
+        cancelDeleteBtn: document.getElementById('cancelDeleteBtn'),
+        confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      // 工具函数
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function getTodayDate() {
+        var now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function getTodayStr() {
+        var d = getTodayDate();
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      }
+
+      function getTodayMonthKey() {
+        var d = getTodayDate();
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+      }
+
+      function formatMonthLabel(monthKey) {
+        var parts = monthKey.split('-');
+        return parts[0] + '年' + parseInt(parts[1], 10) + '月';
+      }
+
+      function shiftMonth(monthKey, delta) {
+        var parts = monthKey.split('-');
+        var y = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10) - 1 + delta;
+        var d = new Date(y, m, 1);
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+      }
+
+      function formatMoney(val) {
+        var num = Number(val) || 0;
+        var isInt = Math.abs(num - Math.round(num)) < 0.001;
+        return '¥' + num.toLocaleString('zh-CN', {
+          minimumFractionDigits: isInt ? 0 : 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function generateId() {
+        return 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 2200);
+      }
+
+      // 存储读写
+      function loadData() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tenants)) {
+            state.tenants = parsed.tenants;
+          }
+          if (parsed && parsed.payments && typeof parsed.payments === 'object') {
+            state.payments = parsed.payments;
+          }
+        } catch (err) {
+          el.storageInfo.textContent = '读取本地存储失败，当前使用临时内存模式';
+        }
+      }
+
+      function saveData() {
+        try {
+          var payload = {
+            version: 1,
+            tenants: state.tenants,
+            payments: state.payments
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          showToast('保存失败：浏览器本地存储不可用或已满');
+        }
+      }
+
+      // 计算单个租户在当前账期的状态
+      function evaluateTenant(tenant, monthKey) {
+        var parts = monthKey.split('-');
+        var year = parseInt(parts[0], 10);
+        var month = parseInt(parts[1], 10);
+        var daysInMonth = new Date(year, month, 0).getDate();
+        var dueDay = Math.min(Math.max(parseInt(tenant.dueDay, 10) || 1, 1), daysInMonth);
+        var dueDate = new Date(year, month - 1, dueDay);
+        var today = getTodayDate();
+        var diffDays = Math.round((today.getTime() - dueDate.getTime()) / 86400000);
+
+        var monthMap = state.payments[monthKey] || {};
+        var rec = monthMap[tenant.id];
+        var paid = Boolean(rec && rec.paid);
+
+        var status = 'pending'; // paid | overdue | today | pending
+        if (paid) {
+          status = 'paid';
+        } else if (diffDays > 0) {
+          status = 'overdue';
+        } else if (diffDays === 0) {
+          status = 'today';
+        } else {
+          status = 'pending';
+        }
+
+        // 合同到期状态（选填）
+        var leaseNotice = null;
+        if (tenant.leaseEnd && /^\d{4}-\d{2}-\d{2}$/.test(tenant.leaseEnd)) {
+          var lp = tenant.leaseEnd.split('-');
+          var leaseDate = new Date(parseInt(lp[0], 10), parseInt(lp[1], 10) - 1, parseInt(lp[2], 10));
+          var leaseLeft = Math.round((leaseDate.getTime() - today.getTime()) / 86400000);
+          if (leaseLeft < 0) {
+            leaseNotice = { type: 'expired', text: '合同已到期 ' + tenant.leaseEnd };
+          } else if (leaseLeft <= 30) {
+            leaseNotice = { type: 'soon', text: '合同剩 ' + leaseLeft + ' 天 (' + tenant.leaseEnd + ')' };
+          } else {
+            leaseNotice = { type: 'normal', text: '合同至 ' + tenant.leaseEnd };
+          }
+        }
+
+        return {
+          tenant: tenant,
+          rent: Number(tenant.rent) || 0,
+          dueDayActual: dueDay,
+          dueDateStr: month + '月' + dueDay + '日',
+          diffDays: diffDays,
+          paid: paid,
+          paidAt: rec && rec.paidAt ? rec.paidAt : '',
+          status: status,
+          leaseNotice: leaseNotice
+        };
+      }
+
+      // 渲染全部界面
+      function render() {
+        var today = getTodayDate();
+        el.todayLabel.textContent = '今天 ' + today.getFullYear() + '年' + (today.getMonth() + 1) + '月' + today.getDate() + '日 · 本地离线保存';
+        el.monthInput.value = state.currentMonth;
+
+        var monthLabel = formatMonthLabel(state.currentMonth);
+        var isCurrentMonth = state.currentMonth === getTodayMonthKey();
+        el.expectedTitle.textContent = (isCurrentMonth ? '本月' : monthLabel) + '应收总额';
+        el.monthLabelMeta.textContent = '账期：' + monthLabel;
+
+        var items = state.tenants.map(function (t) {
+          return evaluateTenant(t, state.currentMonth);
+        });
+
+        // 排序：逾期未收 > 今日到期 > 待收 > 已收；同状态按到期日升序、房间号升序
+        var statusOrder = { overdue: 0, today: 1, pending: 2, paid: 3 };
+        items.sort(function (a, b) {
+          if (statusOrder[a.status] !== statusOrder[b.status]) {
+            return statusOrder[a.status] - statusOrder[b.status];
+          }
+          if (a.dueDayActual !== b.dueDayActual) {
+            return a.dueDayActual - b.dueDayActual;
+          }
+          return String(a.tenant.room).localeCompare(String(b.tenant.room), 'zh-CN', { numeric: true });
+        });
+
+        // 统计
+        var expectedSum = 0;
+        var paidSum = 0;
+        var unpaidSum = 0;
+        var overdueSum = 0;
+        var paidCount = 0;
+        var unpaidCount = 0;
+        var overdueCount = 0;
+
+        items.forEach(function (it) {
+          expectedSum += it.rent;
+          if (it.paid) {
+            paidSum += it.rent;
+            paidCount += 1;
+          } else {
+            unpaidSum += it.rent;
+            unpaidCount += 1;
+            if (it.status === 'overdue') {
+              overdueSum += it.rent;
+              overdueCount += 1;
+            }
+          }
+        });
+
+        var rate = expectedSum > 0 ? Math.round((paidSum / expectedSum) * 100) : 0;
+
+        el.totalCountLabel.textContent = items.length + ' 户';
+        el.expectedTotal.textContent = formatMoney(expectedSum);
+        el.rateLabel.textContent = '收齐率 ' + rate + '%';
+        el.progressFill.style.width = rate + '%';
+
+        el.paidCountLabel.textContent = paidCount + ' 户已收';
+        el.paidTotal.textContent = formatMoney(paidSum);
+        el.paidPercentMeta.textContent = items.length > 0 ? (paidCount + '/' + items.length + ' 户') : '--';
+
+        el.unpaidCountLabel.textContent = unpaidCount + ' 户未收';
+        el.unpaidTotal.textContent = formatMoney(unpaidSum);
+
+        if (overdueCount > 0) {
+          el.unpaidCard.classList.add('has-overdue');
+          el.unpaidDetailMeta.textContent = '请尽快联系催收';
+          el.overdueSummaryTag.textContent = '含 ' + overdueCount + ' 户逾期 ' + formatMoney(overdueSum);
+          el.overdueBanner.classList.add('visible');
+          el.overdueBannerText.textContent = monthLabel + '有 ' + overdueCount + ' 户逾期未收，逾期金额 ' + formatMoney(overdueSum);
+        } else {
+          el.unpaidCard.classList.remove('has-overdue');
+          el.unpaidDetailMeta.textContent = unpaidCount > 0 ? '均未到交租截止日' : '本期租金已全部结清';
+          el.overdueSummaryTag.textContent = '';
+          el.overdueBanner.classList.remove('visible');
+        }
+
+        // 筛选计数
+        el.cntAll.textContent = items.length;
+        el.cntUnpaid.textContent = unpaidCount;
+        el.cntOverdue.textContent = overdueCount;
+        el.cntPaid.textContent = paidCount;
+
+        // 同步筛选按钮高亮
+        var tabs = document.querySelectorAll('.tab-btn');
+        tabs.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-filter') === state.filter);
+        });
+
+        // 应用筛选与搜索
+        var q = state.search.trim().toLowerCase();
+        var filtered = items.filter(function (it) {
+          if (state.filter === 'unpaid' && it.paid) return false;
+          if (state.filter === 'overdue' && it.status !== 'overdue') return false;
+          if (state.filter === 'paid' && !it.paid) return false;
+          if (q) {
+            var hay = (it.tenant.room + ' ' + it.tenant.name + ' ' + (it.tenant.note || '')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        // 渲染空状态或列表
+        if (filtered.length === 0) {
+          el.tableBody.innerHTML = '';
+          el.mobileList.innerHTML = '';
+          el.emptyState.style.display = 'block';
+          if (state.tenants.length === 0) {
+            el.emptyTitle.textContent = '还没有租户记录';
+            el.emptyDesc.textContent = '点击「录入租户」添加房间、月租与每月到期日，系统会自动统计本月应收并标红逾期提醒。';
+            el.emptyActions.style.display = 'flex';
+          } else {
+            el.emptyTitle.textContent = '当前筛选条件下暂无记录';
+            el.emptyDesc.textContent = '可以切换上方状态标签或清空搜索关键词查看全部租户。';
+            el.emptyActions.style.display = 'none';
+          }
+          return;
+        }
+
+        el.emptyState.style.display = 'none';
+
+        // 桌面表格行
+        var tableHtml = filtered.map(function (it) {
+          var rowCls = it.status === 'overdue' ? 'row-overdue' : '';
+          var statusHtml = renderStatusHtml(it);
+          var leaseHtml = it.leaseNotice
+            ? '<span class="lease-tag ' + it.leaseNotice.type + '">' + escapeHtml(it.leaseNotice.text) + '</span>'
+            : '';
+          var noteHtml = it.tenant.note ? '<span>' + escapeHtml(it.tenant.note) + '</span>' : '';
+          var extraHtml = (noteHtml || leaseHtml)
+            ? '<div class="tenant-extra">' + noteHtml + leaseHtml + '</div>'
+            : '';
+
+          var payBtnCls = it.paid ? 'mark-unpaid' : 'mark-paid';
+          var payBtnTxt = it.paid ? '标为未收' : '标记已收';
+
+          return (
+            '<tr class="' + rowCls + '" data-id="' + escapeHtml(it.tenant.id) + '">' +
+              '<td><span class="room-badge">' + escapeHtml(it.tenant.room) + '</span></td>' +
+              '<td>' +
+                '<div class="tenant-name">' + escapeHtml(it.tenant.name) + '</div>' +
+                extraHtml +
+              '</td>' +
+              '<td class="rent-amount num">' + formatMoney(it.rent) + '</td>' +
+              '<td>' +
+                '<div class="due-text num">' + escapeHtml(it.dueDateStr) + '</div>' +
+                '<div class="due-sub">每月 ' + it.tenant.dueDay + ' 日交租</div>' +
+              '</td>' +
+              '<td>' + statusHtml + '</td>' +
+              '<td>' +
+                '<div class="actions">' +
+                  '<button type="button" class="toggle-pay-btn ' + payBtnCls + '" data-action="toggle-pay" data-id="' + escapeHtml(it.tenant.id) + '">' + payBtnTxt + '</button>' +
+                  '<button type="button" class="icon-btn" title="编辑" aria-label="编辑" data-action="edit" data-id="' + escapeHtml(it.tenant.id) + '">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>' +
+                  '</button>' +
+                  '<button type="button" class="icon-btn delete" title="删除" aria-label="删除" data-action="delete" data-id="' + escapeHtml(it.tenant.id) + '">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>' +
+                  '</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+        el.tableBody.innerHTML = tableHtml;
+
+        // 移动端卡片
+        var mobileHtml = filtered.map(function (it) {
+          var cardCls = it.status === 'overdue' ? 'mobile-card row-overdue' : 'mobile-card';
+          var statusHtml = renderStatusHtml(it);
+          var leaseHtml = it.leaseNotice
+            ? '<span class="lease-tag ' + it.leaseNotice.type + '">' + escapeHtml(it.leaseNotice.text) + '</span>'
+            : '';
+          var noteHtml = it.tenant.note ? '<span>' + escapeHtml(it.tenant.note) + '</span>' : '';
+          var extraHtml = (noteHtml || leaseHtml)
+            ? '<div class="tenant-extra" style="margin-bottom:8px;">' + noteHtml + leaseHtml + '</div>'
+            : '';
+          var payBtnCls = it.paid ? 'mark-unpaid' : 'mark-paid';
+          var payBtnTxt = it.paid ? '标为未收' : '标记已收';
+
+          return (
+            '<article class="' + cardCls + '" data-id="' + escapeHtml(it.tenant.id) + '">' +
+              '<div class="mc-top">' +
+                '<div class="mc-room-name">' +
+                  '<span class="room-badge">' + escapeHtml(it.tenant.room) + '</span>' +
+                  '<span class="tenant-name">' + escapeHtml(it.tenant.name) + '</span>' +
+                '</div>' +
+                '<div class="rent-amount num">' + formatMoney(it.rent) + '</div>' +
+              '</div>' +
+              '<div class="mc-mid">' +
+                '<span>到期日：' + escapeHtml(it.dueDateStr) + '（每月' + it.tenant.dueDay + '日）</span>' +
+                '<div>' + statusHtml + '</div>' +
+              '</div>' +
+              extraHtml +
+              '<div class="mc-actions">' +
+                '<button type="button" class="toggle-pay-btn ' + payBtnCls + '" data-action="toggle-pay" data-id="' + escapeHtml(it.tenant.id) + '">' + payBtnTxt + '</button>' +
+                '<button type="button" class="icon-btn" title="编辑" aria-label="编辑" data-action="edit" data-id="' + escapeHtml(it.tenant.id) + '">' +
+                  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>' +
+                '</button>' +
+                '<button type="button" class="icon-btn delete" title="删除" aria-label="删除" data-action="delete" data-id="' + escapeHtml(it.tenant.id) + '">' +
+                  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>' +
+                '</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+        el.mobileList.innerHTML = mobileHtml;
+      }
+
+      function renderStatusHtml(it) {
+        if (it.status === 'paid') {
+          var sub = it.paidAt ? '<div class="paid-time num">' + escapeHtml(it.paidAt) + ' 已收</div>' : '';
+          return '<span class="status-pill status-paid">✓ 已收</span>' + sub;
+        }
+        if (it.status === 'overdue') {
+          return '<span class="status-pill status-overdue num">逾期 ' + it.diffDays + ' 天</span>';
+        }
+        if (it.status === 'today') {
+          return '<span class="status-pill status-today">今日到期</span>';
+        }
+        return '<span class="status-pill status-pending num">' + Math.abs(it.diffDays) + ' 天后到期</span>';
+      }
+
+      // 业务动作
+      function togglePayment(tenantId) {
+        var monthKey = state.currentMonth;
+        if (!state.payments[monthKey]) {
+          state.payments[monthKey] = {};
+        }
+        var current = state.payments[monthKey][tenantId];
+        var tenant = state.tenants.find(function (t) { return t.id === tenantId; });
+        var label = tenant ? (tenant.room + ' ' + tenant.name) : '';
+
+        if (current && current.paid) {
+          delete state.payments[monthKey][tenantId];
+          saveData();
+          render();
+          showToast('已标记为未收：' + label);
+        } else {
+          state.payments[monthKey][tenantId] = {
+            paid: true,
+            paidAt: getTodayStr()
+          };
+          saveData();
+          render();
+          showToast('已收款：' + label);
+        }
+      }
+
+      function openTenantModal(editId) {
+        el.formError.textContent = '';
+        el.formError.classList.remove('visible');
+        el.tenantForm.reset();
+
+        if (editId) {
+          var t = state.tenants.find(function (item) { return item.id === editId; });
+          if (!t) return;
+          el.modalTitle.textContent = '编辑租户';
+          el.tenantId.value = t.id;
+          el.roomInput.value = t.room;
+          el.nameInput.value = t.name;
+          el.rentInput.value = t.rent;
+          el.dueDayInput.value = t.dueDay;
+          el.leaseEndInput.value = t.leaseEnd || '';
+          el.noteInput.value = t.note || '';
+        } else {
+          el.modalTitle.textContent = '录入租户';
+          el.tenantId.value = '';
+          el.dueDayInput.value = '5';
+        }
+
+        el.tenantModal.classList.add('open');
+        setTimeout(function () {
+          el.roomInput.focus();
+        }, 40);
+      }
+
+      function closeTenantModal() {
+        el.tenantModal.classList.remove('open');
+      }
+
+      function handleSaveTenant(e) {
+        e.preventDefault();
+        var id = el.tenantId.value.trim();
+        var room = el.roomInput.value.trim();
+        var name = el.nameInput.value.trim();
+        var rent = parseFloat(el.rentInput.value);
+        var dueDay = parseInt(el.dueDayInput.value, 10);
+        var leaseEnd = el.leaseEndInput.value.trim();
+        var note = el.noteInput.value.trim();
+
+        var errMsg = '';
+        if (!room) errMsg = '请填写房间号';
+        else if (!name) errMsg = '请填写租户姓名';
+        else if (isNaN(rent) || rent <= 0) errMsg = '月租金额必须大于 0';
+        else if (isNaN(dueDay) || dueDay < 1 || dueDay > 31) errMsg = '每月到期日请填写 1 到 31 之间的整数';
+
+        if (errMsg) {
+          el.formError.textContent = errMsg;
+          el.formError.classList.add('visible');
+          return;
+        }
+
+        rent = Math.round(rent * 100) / 100;
+
+        if (id) {
+          var idx = state.tenants.findIndex(function (t) { return t.id === id; });
+          if (idx !== -1) {
+            state.tenants[idx] = Object.assign({}, state.tenants[idx], {
+              room: room,
+              name: name,
+              rent: rent,
+              dueDay: dueDay,
+              leaseEnd: leaseEnd,
+              note: note
+            });
+          }
+          showToast('已更新租户：' + room + ' ' + name);
+        } else {
+          state.tenants.push({
+            id: generateId(),
+            room: room,
+            name: name,
+            rent: rent,
+            dueDay: dueDay,
+            leaseEnd: leaseEnd,
+            note: note,
+            createdAt: getTodayStr()
+          });
+          showToast('已录入租户：' + room + ' ' + name);
+        }
+
+        saveData();
+        closeTenantModal();
+        render();
+      }
+
+      function openDeleteModal(tenantId) {
+        var t = state.tenants.find(function (item) { return item.id === tenantId; });
+        if (!t) return;
+        state.pendingDeleteId = tenantId;
+        el.deleteConfirmText.textContent = '确定要删除「' + t.room + ' · ' + t.name + '」吗？删除后该租户的收款记录也将一并移除，无法撤销。';
+        el.deleteModal.classList.add('open');
+      }
+
+      function closeDeleteModal() {
+        state.pendingDeleteId = null;
+        el.deleteModal.classList.remove('open');
+      }
+
+      function confirmDelete() {
+        var id = state.pendingDeleteId;
+        if (!id) return;
+        state.tenants = state.tenants.filter(function (t) { return t.id !== id; });
+        Object.keys(state.payments).forEach(function (mk) {
+          if (state.payments[mk] && state.payments[mk][id]) {
+            delete state.payments[mk][id];
+          }
+        });
+        saveData();
+        closeDeleteModal();
+        render();
+        showToast('已删除租户');
+      }
+
+      function loadSampleData() {
+        var today = getTodayDate();
+        var d = today.getDate();
+        var overdueDay = d > 3 ? Math.max(1, d - 3) : 1;
+        var upcomingDay = Math.min(28, d + 5);
+        var monthKey = state.currentMonth;
+        var t1 = generateId();
+        var t2 = generateId();
+        var t3 = generateId();
+
+        state.tenants = [
+          {
+            id: t1,
+            room: '101',
+            name: '陈明',
+            rent: 2600,
+            dueDay: overdueDay,
+            leaseEnd: (today.getFullYear() + 1) + '-06-30',
+            note: '押一付一',
+            createdAt: getTodayStr()
+          },
+          {
+            id: t2,
+            room: '202',
+            name: '林晓',
+            rent: 3200,
+            dueDay: 5,
+            leaseEnd: (today.getFullYear() + 1) + '-03-15',
+            note: '微信转账',
+            createdAt: getTodayStr()
+          },
+          {
+            id: t3,
+            room: '305',
+            name: '王建国',
+            rent: 1950,
+            dueDay: upcomingDay,
+            leaseEnd: '',
+            note: '水电另算',
+            createdAt: getTodayStr()
+          }
+        ];
+
+        state.payments[monthKey] = {};
+        state.payments[monthKey][t2] = { paid: true, paidAt: getTodayStr() };
+
+        saveData();
+        render();
+        showToast('已填入 3 条示例数据');
+      }
+
+      function exportBackup() {
+        var data = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          tenants: state.tenants,
+          payments: state.payments
+        };
+        var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = '房东租金台账备份_' + getTodayStr() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast('已导出 JSON 备份文件');
+      }
+
+      function handleImportFile(e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || !Array.isArray(parsed.tenants)) {
+              throw new Error('格式不正确');
+            }
+            state.tenants = parsed.tenants;
+            state.payments = (parsed.payments && typeof parsed.payments === 'object') ? parsed.payments : {};
+            saveData();
+            render();
+            showToast('导入成功，共恢复 ' + state.tenants.length + ' 条租户记录');
+          } catch (err) {
+            showToast('导入失败：请选择有效的台账备份 JSON 文件');
+          }
+          el.importFileInput.value = '';
+        };
+        reader.readAsText(file);
+      }
+
+      // 事件绑定
+      el.prevMonthBtn.addEventListener('click', function () {
+        state.currentMonth = shiftMonth(state.currentMonth, -1);
+        render();
+      });
+
+      el.nextMonthBtn.addEventListener('click', function () {
+        state.currentMonth = shiftMonth(state.currentMonth, 1);
+        render();
+      });
+
+      el.currentMonthBtn.addEventListener('click', function () {
+        state.currentMonth = getTodayMonthKey();
+        render();
+      });
+
+      el.monthInput.addEventListener('change', function () {
+        if (/^\d{4}-\d{2}$/.test(el.monthInput.value)) {
+          state.currentMonth = el.monthInput.value;
+          render();
+        }
+      });
+
+      el.addTenantBtn.addEventListener('click', function () { openTenantModal(); });
+      el.emptyAddBtn.addEventListener('click', function () { openTenantModal(); });
+      el.loadSampleBtn.addEventListener('click', loadSampleData);
+
+      el.filterOverdueQuickBtn.addEventListener('click', function () {
+        state.filter = 'overdue';
+        render();
+      });
+
+      document.querySelector('.filter-tabs').addEventListener('click', function (e) {
+        var btn = e.target.closest('.tab-btn');
+        if (!btn) return;
+        state.filter = btn.getAttribute('data-filter');
+        render();
+      });
+
+      el.searchInput.addEventListener('input', function () {
+        state.search = el.searchInput.value;
+        render();
+      });
+
+      function handleListAction(e) {
+        var btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var id = btn.getAttribute('data-id');
+        if (action === 'toggle-pay') togglePayment(id);
+        else if (action === 'edit') openTenantModal(id);
+        else if (action === 'delete') openDeleteModal(id);
+      }
+
+      el.tableBody.addEventListener('click', handleListAction);
+      el.mobileList.addEventListener('click', handleListAction);
+
+      el.closeModalBtn.addEventListener('click', closeTenantModal);
+      el.cancelModalBtn.addEventListener('click', closeTenantModal);
+      el.tenantModal.addEventListener('click', function (e) {
+        if (e.target === el.tenantModal) closeTenantModal();
+      });
+      el.tenantForm.addEventListener('submit', handleSaveTenant);
+
+      el.closeDeleteBtn.addEventListener('click', closeDeleteModal);
+      el.cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+      el.confirmDeleteBtn.addEventListener('click', confirmDelete);
+      el.deleteModal.addEventListener('click', function (e) {
+        if (e.target === el.deleteModal) closeDeleteModal();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (el.tenantModal.classList.contains('open')) closeTenantModal();
+          if (el.deleteModal.classList.contains('open')) closeDeleteModal();
+        }
+      });
+
+      el.exportBtn.addEventListener('click', exportBackup);
+      el.importBtn.addEventListener('click', function () { el.importFileInput.click(); });
+      el.importFileInput.addEventListener('change', handleImportFile);
+
+      // 初始化
+      loadData();
+      render();
+    })();
+  </script>
+</body>
+</html>

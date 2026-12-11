@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>菜谱成本计算器 - 小吃摊/小餐馆定价核算</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-soft: #faf8f4;
+      --border: #e5dfd3;
+      --border-strong: #d4cab8;
+      --text: #22201d;
+      --text-muted: #6e675e;
+      --primary: #d95d24;
+      --primary-hover: #bd4c19;
+      --primary-soft: #fff2eb;
+      --accent: #1d7a52;
+      --accent-soft: #eaf7f0;
+      --danger: #c6362b;
+      --danger-soft: #fdeeed;
+      --warn: #b86e00;
+      --warn-soft: #fff6e5;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 10px rgba(34, 32, 29, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 按钮系统 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-soft);
+      border-color: #bfb39f;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: #f4cdb9;
+      color: var(--primary);
+    }
+
+    .btn-soft:hover {
+      background: #ffe6d8;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: #f3c6c2;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: #fadbd8;
+    }
+
+    .btn-sm {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+
+    /* 移动端切换栏 */
+    .mobile-tabs {
+      display: none;
+      max-width: 1200px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+    }
+
+    .mobile-tabs-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #e9e4da;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .mobile-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .mobile-tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* 主布局 */
+    .layout {
+      max-width: 1200px;
+      margin: 16px auto 32px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* 左侧菜谱库 */
+    .sidebar {
+      padding: 14px;
+      position: sticky;
+      top: 76px;
+      max-height: calc(100vh - 96px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .count-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+    }
+
+    .recipe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .recipe-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: left;
+      width: 100%;
+    }
+
+    .recipe-item:hover {
+      border-color: #d6a48c;
+      background: #fff;
+    }
+
+    .recipe-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .recipe-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .recipe-item-name {
+      font-size: 15px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .recipe-item-price {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .recipe-item-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      gap: 6px;
+    }
+
+    .empty-list {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+    }
+
+    /* 右侧编辑区 */
+    .editor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 顶部实时结果看板 */
+    .summary-card {
+      padding: 16px;
+      background: linear-gradient(135deg, #fffaf6 0%, #ffffff 100%);
+      border-color: #efd9cc;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-box.highlight {
+      background: var(--primary-soft);
+      border-color: #f3c4ac;
+    }
+
+    .metric-box.profit {
+      background: var(--accent-soft);
+      border-color: #bce3cf;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-box.highlight .metric-value {
+      color: var(--primary);
+    }
+
+    .metric-box.profit .metric-value {
+      color: var(--accent);
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 毛利率与定价面板 */
+    .pricing-controls {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-strong);
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .field-label span.hint {
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .margin-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .margin-slider {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 8px 10px;
+      min-height: 38px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(217, 93, 36, 0.12);
+    }
+
+    .input-suffix {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .input-suffix:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(217, 93, 36, 0.12);
+    }
+
+    .input-suffix input {
+      border: none;
+      outline: none;
+      padding: 8px 8px 8px 10px;
+      width: 72px;
+      min-height: 36px;
+      background: transparent;
+      font-weight: 600;
+    }
+
+    .input-suffix span {
+      padding: 0 10px 0 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: transparent;
+    }
+
+    .preset-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .actual-price-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .actual-price-result {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      min-height: 18px;
+    }
+
+    .actual-price-result strong {
+      color: var(--accent);
+    }
+
+    .actual-price-result .neg {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .warn-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid #f0d096;
+      color: var(--warn);
+      font-size: 13px;
+    }
+
+    .warn-banner.show {
+      display: block;
+    }
+
+    /* 菜谱基本信息和配料表 */
+    .editor-card {
+      padding: 16px;
+    }
+
+    .editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .status-pill.saved {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .status-pill.dirty {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .status-pill.new {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .editor-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    /* 配料表 */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .ing-header {
+      display: grid;
+      grid-template-columns: 1.35fr 1.3fr 1.25fr 84px 34px;
+      gap: 8px;
+      padding: 0 4px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .ing-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ing-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1.3fr 1.25fr 84px 34px;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+    }
+
+    .combo-input {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .combo-input input {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .combo-input select {
+      padding: 8px 4px;
+      min-height: 38px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 13px;
+      cursor: pointer;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    .combo-input select:focus {
+      border-color: var(--primary);
+    }
+
+    .ing-subtotal {
+      text-align: right;
+      padding-right: 4px;
+    }
+
+    .ing-cost {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ing-share {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .btn-icon-del {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon-del:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #f3c6c2;
+    }
+
+    .add-ing-bar {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .note-area {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .note-area textarea {
+      width: 100%;
+      min-height: 62px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      resize: vertical;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .note-area textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* 弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 22, 19, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 380px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #24211e;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .mobile-label {
+      display: none;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 899px) {
+      .mobile-tabs {
+        display: block;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+        margin-top: 12px;
+        padding: 0 12px;
+      }
+
+      .sidebar {
+        position: static;
+        max-height: none;
+      }
+
+      .layout[data-mobile-tab="editor"] .sidebar {
+        display: none;
+      }
+
+      .layout[data-mobile-tab="list"] .editor-col {
+        display: none;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .metric-box {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .metric-value {
+        font-size: 22px;
+      }
+
+      .pricing-controls {
+        grid-template-columns: 1fr;
+      }
+
+      .recipe-meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ing-header {
+        display: none;
+      }
+
+      .ing-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .ing-col-name {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .ing-col-name > div {
+        flex: 1;
+      }
+
+      .ing-col-sub {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 6px;
+        border-top: 1px dashed var(--border);
+      }
+
+      .ing-subtotal {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        text-align: left;
+      }
+
+      .mobile-label {
+        display: block;
+      }
+
+      .ing-col-del-desktop {
+        display: none;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .ing-col-del-mobile {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">算</div>
+        <div>
+          <h1>菜谱成本计算器</h1>
+          <p>小吃摊 / 小餐馆定价核算 · 数据本地保存离线可用</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-primary" id="btnNewRecipe">+ 新建菜谱</button>
+        <button type="button" class="btn btn-sm" id="btnExport">导出备份</button>
+        <button type="button" class="btn btn-sm" id="btnImport">导入备份</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-tabs" aria-label="视图切换">
+    <div class="mobile-tabs-inner">
+      <button type="button" class="mobile-tab-btn active" data-tab="editor">算成本 / 编辑</button>
+      <button type="button" class="mobile-tab-btn" data-tab="list">已存菜谱 (<span id="mobileRecipeCount">0</span>)</button>
+    </div>
+  </nav>
+
+  <main class="layout" id="mainLayout" data-mobile-tab="editor">
+    <!-- 左侧：已保存菜谱库 -->
+    <aside class="card sidebar" aria-label="已保存菜谱">
+      <div class="sidebar-head">
+        <span class="sidebar-title">已存菜谱</span>
+        <span class="count-badge" id="recipeCountBadge">0 道</span>
+      </div>
+      <input type="search" class="search-input" id="searchInput" placeholder="搜索菜名或配料...">
+      <div class="recipe-list" id="recipeList"></div>
+    </aside>
+
+    <!-- 右侧：计算结果 + 编辑区 -->
+    <section class="editor-col">
+      <!-- 实时成本与定价结果 -->
+      <div class="card summary-card">
+        <div class="summary-grid">
+          <div class="metric-box">
+            <div class="metric-label">单份成本</div>
+            <div class="metric-value" id="resUnitCost">¥0.00</div>
+            <div class="metric-sub" id="resBatchNote">共 0 项配料</div>
+          </div>
+          <div class="metric-box highlight">
+            <div class="metric-label">建议售价（按目标毛利率）</div>
+            <div class="metric-value" id="resSuggestedPrice">¥0.00</div>
+            <div class="metric-sub" id="resRoundHint">取整参考：¥0</div>
+          </div>
+          <div class="metric-box profit">
+            <div class="metric-label">单份预计毛利</div>
+            <div class="metric-value" id="resUnitProfit">¥0.00</div>
+            <div class="metric-sub" id="resMarginText">目标毛利率 65%</div>
+          </div>
+        </div>
+
+        <div class="pricing-controls">
+          <div>
+            <div class="field-label">
+              <label for="marginInput">目标毛利率</label>
+              <span class="hint">公式：售价 = 成本 ÷ (1 - 毛利率)</span>
+            </div>
+            <div class="margin-row">
+              <input type="range" class="margin-slider" id="marginSlider" min="10" max="90" step="1" value="65" aria-label="目标毛利率滑块">
+              <div class="input-suffix">
+                <input type="number" id="marginInput" min="0" max="95" step="0.5" value="65">
+                <span>%</span>
+              </div>
+            </div>
+            <div class="preset-chips" id="marginPresets">
+              <button type="button" class="chip" data-margin="50">50%</button>
+              <button type="button" class="chip" data-margin="60">60%</button>
+              <button type="button" class="chip active" data-margin="65">65%</button>
+              <button type="button" class="chip" data-margin="70">70%</button>
+              <button type="button" class="chip" data-margin="75">75%</button>
+            </div>
+          </div>
+
+          <div class="actual-price-box">
+            <div class="field-label">
+              <label for="actualPriceInput">实际定价试算（选填）</label>
+              <span class="hint">看看卖这个价赚多少</span>
+            </div>
+            <div class="input-suffix" style="width: 100%;">
+              <input type="number" id="actualPriceInput" min="0" step="0.5" placeholder="例如 15" style="width: 100%;">
+              <span>元/份</span>
+            </div>
+            <div class="actual-price-result" id="actualPriceResult">填入打算卖的价格，自动反算真实毛利率</div>
+          </div>
+        </div>
+
+        <div class="warn-banner" id="marginWarn"></div>
+      </div>
+
+      <!-- 菜谱表单与配料列表 -->
+      <div class="card editor-card">
+        <div class="editor-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="section-title" id="editorModeTitle">编辑菜谱</span>
+            <span class="status-pill saved" id="saveStatusPill">已保存</span>
+          </div>
+          <div class="editor-actions">
+            <button type="button" class="btn btn-primary" id="btnSaveRecipe">保存菜谱</button>
+            <button type="button" class="btn btn-sm" id="btnDuplicateRecipe">另存为新菜</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnDeleteRecipe">删除</button>
+          </div>
+        </div>
+
+        <div class="recipe-meta-grid">
+          <div>
+            <label class="field-label" for="recipeNameInput">菜品名称</label>
+            <input type="text" class="input-box" id="recipeNameInput" placeholder="例如：招牌卤肉饭、烤冷面、酸辣粉">
+          </div>
+          <div>
+            <div class="field-label">
+              <label for="servingsInput">产出份数</label>
+              <span class="hint">按一锅算可改</span>
+            </div>
+            <input type="number" class="input-box" id="servingsInput" min="1" step="1" value="1">
+          </div>
+        </div>
+
+        <div class="section-head">
+          <span class="section-title">配料明细</span>
+          <span style="font-size:12px;color:var(--text-muted);">支持按斤/公斤/克、升/毫升、个/份自动换算</span>
+        </div>
+
+        <div class="ing-header" aria-hidden="true">
+          <div>配料名称</div>
+          <div>进货单价</div>
+          <div>用量</div>
+          <div style="text-align:right;">小计 / 占比</div>
+          <div></div>
+        </div>
+
+        <div class="ing-list" id="ingredientList"></div>
+
+        <div class="add-ing-bar">
+          <button type="button" class="btn btn-soft" id="btnAddIngredient">+ 添加配料</button>
+          <span style="font-size:12px;color:var(--text-muted);" id="totalBatchSummary">总配料成本：¥0.00</span>
+        </div>
+
+        <div class="note-area">
+          <label class="field-label" for="recipeNoteInput">
+            备注（选填）
+            <span class="hint">如：打包盒、油盐水电估算、口味说明</span>
+          </label>
+          <textarea id="recipeNoteInput" placeholder="记录进货渠道、损耗提醒或打包费说明..."></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 删除确认弹窗 -->
+  <div class="modal-mask" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box">
+      <div class="modal-title" id="confirmModalTitle">确认删除菜谱？</div>
+      <div class="modal-desc" id="confirmModalDesc">删除后无法恢复，确定要删除这道菜谱吗？</div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btnCancelDelete">取消</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'recipe_cost_calc_v1';
+
+      // 单位定义与换算系数（同组内换算）
+      var UNITS = {
+        jin:  { label: '斤',     priceLabel: '元/斤',     group: 'weight', factor: 500,  defaultUsage: 'g' },
+        kg:   { label: '公斤',   priceLabel: '元/公斤',   group: 'weight', factor: 1000, defaultUsage: 'g' },
+        g:    { label: '克',     priceLabel: '元/克',     group: 'weight', factor: 1,    defaultUsage: 'g' },
+        l:    { label: '升',     priceLabel: '元/升',     group: 'volume', factor: 1000, defaultUsage: 'ml' },
+        ml:   { label: '毫升',   priceLabel: '元/毫升',   group: 'volume', factor: 1,    defaultUsage: 'ml' },
+        unit: { label: '个/份',  priceLabel: '元/个(份)', group: 'count',  factor: 1,    defaultUsage: 'unit' }
+      };
+
+      var GROUP_UNITS = {
+        weight: ['g', 'jin', 'kg'],
+        volume: ['ml', 'l'],
+        count:  ['unit']
+      };
+
+      var PRICE_UNIT_KEYS = ['jin', 'kg', 'g', 'l', 'ml', 'unit'];
+
+      function uid() {
+        return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function createDefaultRecipes() {
+        var now = Date.now();
+        return [
+          {
+            id: uid(),
+            name: '招牌卤肉饭',
+            servings: 1,
+            margin: 65,
+            actualPrice: '18',
+            note: '含打包盒与一次性餐具，适合堂食/外卖参考。',
+            updatedAt: now,
+            ingredients: [
+              { id: uid(), name: '带皮五花肉', price: '16', priceUnit: 'jin', amount: '90', amountUnit: 'g' },
+              { id: uid(), name: '东北大米', price: '3.2', priceUnit: 'jin', amount: '120', amountUnit: 'g' },
+              { id: uid(), name: '卤蛋', price: '0.8', priceUnit: 'unit', amount: '1', amountUnit: 'unit' },
+              { id: uid(), name: '青菜+卤汁调料', price: '1.2', priceUnit: 'unit', amount: '1', amountUnit: 'unit' },
+              { id: uid(), name: '打包盒+筷子', price: '0.65', priceUnit: 'unit', amount: '1', amountUnit: 'unit' }
+            ]
+          },
+          {
+            id: uid(),
+            name: '手工葱油拌面',
+            servings: 1,
+            margin: 70,
+            actualPrice: '10',
+            note: '小吃摊走量款，毛利高、出餐快。',
+            updatedAt: now - 60000,
+            ingredients: [
+              { id: uid(), name: '鲜拉面/碱水面', price: '4', priceUnit: 'jin', amount: '150', amountUnit: 'g' },
+              { id: uid(), name: '小葱', price: '5', priceUnit: 'jin', amount: '25', amountUnit: 'g' },
+              { id: uid(), name: '食用油', price: '12', priceUnit: 'l', amount: '20', amountUnit: 'ml' },
+              { id: uid(), name: '生抽老抽糖等酱汁', price: '0.45', priceUnit: 'unit', amount: '1', amountUnit: 'unit' },
+              { id: uid(), name: '打包碗+筷子', price: '0.5', priceUnit: 'unit', amount: '1', amountUnit: 'unit' }
+            ]
+          }
+        ];
+      }
+
+      function createEmptyRecipe() {
+        return {
+          id: null,
+          name: '',
+          servings: 1,
+          margin: 65,
+          actualPrice: '',
+          note: '',
+          updatedAt: Date.now(),
+          ingredients: [
+            { id: uid(), name: '', price: '', priceUnit: 'jin', amount: '', amountUnit: 'g' }
+          ]
+        };
+      }
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function toNum(val) {
+        var n = parseFloat(val);
+        return isFinite(n) && n > 0 ? n : 0;
+      }
+
+      function formatMoney(n) {
+        if (!isFinite(n) || n < 0) n = 0;
+        return '¥' + n.toFixed(2);
+      }
+
+      function calcIngredientCost(ing) {
+        var price = toNum(ing.price);
+        var amount = toNum(ing.amount);
+        var pUnit = UNITS[ing.priceUnit] || UNITS.jin;
+        var aUnit = UNITS[ing.amountUnit] || UNITS[pUnit.defaultUsage];
+        if (pUnit.group !== aUnit.group) {
+          aUnit = UNITS[pUnit.defaultUsage];
+        }
+        return price * (amount * aUnit.factor) / pUnit.factor;
+      }
+
+      function calcRecipeMetrics(recipe) {
+        var totalBatch = 0;
+        var itemCosts = [];
+        var ings = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+        for (var i = 0; i < ings.length; i++) {
+          var c = calcIngredientCost(ings[i]);
+          itemCosts.push(c);
+          totalBatch += c;
+        }
+        var servings = Math.max(1, parseInt(recipe.servings, 10) || 1);
+        var unitCost = totalBatch / servings;
+
+        var rawMargin = parseFloat(recipe.margin);
+        var marginWarn = '';
+        if (!isFinite(rawMargin)) rawMargin = 0;
+        if (rawMargin < 0) {
+          rawMargin = 0;
+          marginWarn = '目标毛利率不能小于 0%，已按 0% 计算。';
+        } else if (rawMargin >= 95) {
+          if (rawMargin >= 100) {
+            marginWarn = '毛利率必须小于 100%（否则无法反推售价），当前按上限 95% 估算。';
+          } else {
+            marginWarn = '毛利率最高支持按 95% 估算，请确认定价是否符合实际。';
+          }
+          rawMargin = 95;
+        }
+
+        var suggestedPrice = unitCost > 0 ? unitCost / (1 - rawMargin / 100) : 0;
+        var unitProfit = suggestedPrice - unitCost;
+
+        return {
+          itemCosts: itemCosts,
+          totalBatch: totalBatch,
+          servings: servings,
+          unitCost: unitCost,
+          margin: rawMargin,
+          marginWarn: marginWarn,
+          suggestedPrice: suggestedPrice,
+          unitProfit: unitProfit
+        };
+      }
+
+      // 存储读写
+      function loadStore() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.recipes)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // 隐私模式或存储损坏时降级
+        }
+        var initial = { initialized: true, recipes: createDefaultRecipes() };
+        saveStore(initial);
+        return initial;
+      }
+
+      function saveStore(store) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+          return true;
+        } catch (e) {
+          showToast('浏览器本地存储不可用，数据可能无法持久保存');
+          return false;
+        }
+      }
+
+      // 应用状态
+      var store = loadStore();
+      var currentRecipe = store.recipes.length > 0 ? clone(store.recipes[0]) : createEmptyRecipe();
+      var isDirty = false;
+      var searchKeyword = '';
+      var toastTimer = null;
+
+      // DOM 引用
+      var el = {
+        mainLayout: document.getElementById('mainLayout'),
+        mobileRecipeCount: document.getElementById('mobileRecipeCount'),
+        recipeCountBadge: document.getElementById('recipeCountBadge'),
+        searchInput: document.getElementById('searchInput'),
+        recipeList: document.getElementById('recipeList'),
+        resUnitCost: document.getElementById('resUnitCost'),
+        resBatchNote: document.getElementById('resBatchNote'),
+        resSuggestedPrice: document.getElementById('resSuggestedPrice'),
+        resRoundHint: document.getElementById('resRoundHint'),
+        resUnitProfit: document.getElementById('resUnitProfit'),
+        resMarginText: document.getElementById('resMarginText'),
+        marginSlider: document.getElementById('marginSlider'),
+        marginInput: document.getElementById('marginInput'),
+        marginPresets: document.getElementById('marginPresets'),
+        marginWarn: document.getElementById('marginWarn'),
+        actualPriceInput: document.getElementById('actualPriceInput'),
+        actualPriceResult: document.getElementById('actualPriceResult'),
+        editorModeTitle: document.getElementById('editorModeTitle'),
+        saveStatusPill: document.getElementById('saveStatusPill'),
+        recipeNameInput: document.getElementById('recipeNameInput'),
+        servingsInput: document.getElementById('servingsInput'),
+        ingredientList: document.getElementById('ingredientList'),
+        totalBatchSummary: document.getElementById('totalBatchSummary'),
+        recipeNoteInput: document.getElementById('recipeNoteInput'),
+        btnNewRecipe: document.getElementById('btnNewRecipe'),
+        btnSaveRecipe: document.getElementById('btnSaveRecipe'),
+        btnDuplicateRecipe: document.getElementById('btnDuplicateRecipe'),
+        btnDeleteRecipe: document.getElementById('btnDeleteRecipe'),
+        btnAddIngredient: document.getElementById('btnAddIngredient'),
+        btnExport: document.getElementById('btnExport'),
+        btnImport: document.getElementById('btnImport'),
+        importFileInput: document.getElementById('importFileInput'),
+        confirmModal: document.getElementById('confirmModal'),
+        confirmModalDesc: document.getElementById('confirmModalDesc'),
+        btnCancelDelete: document.getElementById('btnCancelDelete'),
+        btnConfirmDelete: document.getElementById('btnConfirmDelete'),
+        toast: document.getElementById('toast')
+      };
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 2400);
+      }
+
+      function setMobileTab(tab) {
+        el.mainLayout.setAttribute('data-mobile-tab', tab);
+        var btns = document.querySelectorAll('.mobile-tab-btn');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === tab);
+        }
+      }
+
+      function updateStatusBadge() {
+        var isExisting = !!currentRecipe.id && store.recipes.some(function (r) { return r.id === currentRecipe.id; });
+        el.editorModeTitle.textContent = isExisting ? '编辑菜谱' : '新建菜谱';
+        el.btnDeleteRecipe.style.display = isExisting ? '' : 'none';
+        el.btnDuplicateRecipe.style.display = isExisting ? '' : 'none';
+
+        if (!isExisting) {
+          el.saveStatusPill.textContent = '未保存新菜';
+          el.saveStatusPill.className = 'status-pill new';
+        } else if (isDirty) {
+          el.saveStatusPill.textContent = '有未保存修改';
+          el.saveStatusPill.className = 'status-pill dirty';
+        } else {
+          el.saveStatusPill.textContent = '已保存';
+          el.saveStatusPill.className = 'status-pill saved';
+        }
+      }
+
+      function renderRecipeList() {
+        var total = store.recipes.length;
+        el.recipeCountBadge.textContent = total + ' 道';
+        el.mobileRecipeCount.textContent = String(total);
+
+        var kw = searchKeyword.trim().toLowerCase();
+        var filtered = store.recipes.filter(function (r) {
+          if (!kw) return true;
+          if ((r.name || '').toLowerCase().indexOf(kw) !== -1) return true;
+          if ((r.note || '').toLowerCase().indexOf(kw) !== -1) return true;
+          return (r.ingredients || []).some(function (ing) {
+            return (ing.name || '').toLowerCase().indexOf(kw) !== -1;
+          });
+        });
+
+        if (filtered.length === 0) {
+          el.recipeList.innerHTML = '<div class="empty-list">' +
+            (total === 0 ? '还没有保存菜谱，在右侧录入后点击「保存菜谱」即可。' : '没有找到匹配的菜谱') +
+            '</div>';
+          return;
+        }
+
+        var html = '';
+        for (var i = 0; i < filtered.length; i++) {
+          var r = filtered[i];
+          var m = calcRecipeMetrics(r);
+          var isActive = r.id === currentRecipe.id;
+          html += '<button type="button" class="recipe-item' + (isActive ? ' active' : '') + '" data-recipe-id="' + escapeHtml(r.id) + '">' +
+            '<div class="recipe-item-top">' +
+              '<span class="recipe-item-name">' + escapeHtml(r.name || '未命名菜谱') + '</span>' +
+              '<span class="recipe-item-price">' + formatMoney(m.suggestedPrice) + '</span>' +
+            '</div>' +
+            '<div class="recipe-item-meta">' +
+              '<span>成本 ' + formatMoney(m.unitCost) + '</span>' +
+              '<span>毛利 ' + m.margin + '%</span>' +
+            '</div>' +
+          '</button>';
+        }
+        el.recipeList.innerHTML = html;
+      }
+
+      function updateMetricsDisplay() {
+        var m = calcRecipeMetrics(currentRecipe);
+        var validIngCount = currentRecipe.ingredients.filter(function (ing) {
+          return (ing.name && ing.name.trim()) || toNum(ing.price) > 0 || toNum(ing.amount) > 0;
+        }).length;
+
+        el.resUnitCost.textContent = formatMoney(m.unitCost);
+        el.resBatchNote.textContent = m.servings > 1
+          ? ('总成本 ' + formatMoney(m.totalBatch) + ' ÷ ' + m.servings + ' 份')
+          : ('共 ' + validIngCount + ' 项有效配料');
+
+        el.resSuggestedPrice.textContent = formatMoney(m.suggestedPrice);
+        var roundUpYuan = m.suggestedPrice > 0 ? Math.ceil(m.suggestedPrice) : 0;
+        var roundHalf = m.suggestedPrice > 0 ? (Math.ceil(m.suggestedPrice * 2) / 2) : 0;
+        el.resRoundHint.textContent = m.suggestedPrice > 0
+          ? ('向上取整：¥' + roundUpYuan + '（或 ¥' + roundHalf.toFixed(1) + '）')
+          : '录入配料单价和用量自动算价';
+
+        el.resUnitProfit.textContent = formatMoney(m.unitProfit);
+        el.resMarginText.textContent = '目标毛利率 ' + m.margin + '%';
+
+        el.totalBatchSummary.textContent = '总配料成本：' + formatMoney(m.totalBatch) +
+          (m.servings > 1 ? ('（单份 ' + formatMoney(m.unitCost) + '）') : '');
+
+        if (m.marginWarn) {
+          el.marginWarn.textContent = m.marginWarn;
+          el.marginWarn.classList.add('show');
+        } else {
+          el.marginWarn.classList.remove('show');
+        }
+
+        // 同步预设芯片高亮
+        var chips = el.marginPresets.querySelectorAll('.chip');
+        for (var c = 0; c < chips.length; c++) {
+          var v = parseFloat(chips[c].getAttribute('data-margin'));
+          chips[c].classList.toggle('active', Math.abs(v - m.margin) < 0.001);
+        }
+
+        // 实际定价试算
+        var actual = parseFloat(currentRecipe.actualPrice);
+        if (isFinite(actual) && actual > 0) {
+          var actualProfit = actual - m.unitCost;
+          var actualMargin = (actualProfit / actual) * 100;
+          if (actualProfit >= 0) {
+            el.actualPriceResult.innerHTML = '实卖 ¥' + actual.toFixed(2) + '：单份赚 <strong>' + formatMoney(actualProfit) +
+              '</strong>，真实毛利率 <strong>' + actualMargin.toFixed(1) + '%</strong>';
+          } else {
+            el.actualPriceResult.innerHTML = '实卖 ¥' + actual.toFixed(2) + '：<span class="neg">单份亏 ' +
+              formatMoney(Math.abs(actualProfit)) + '（毛利率 ' + actualMargin.toFixed(1) + '%）</span>';
+          }
+        } else {
+          el.actualPriceResult.textContent = '填入打算卖的价格，自动反算真实毛利率';
+        }
+
+        // 更新每行配料小计与占比（不重绘输入框，保持输入焦点）
+        var rows = el.ingredientList.querySelectorAll('.ing-row');
+        for (var i = 0; i < rows.length; i++) {
+          var cost = m.itemCosts[i] || 0;
+          var share = m.totalBatch > 0 ? (cost / m.totalBatch * 100) : 0;
+          var costEl = rows[i].querySelector('.ing-cost');
+          var shareEl = rows[i].querySelector('.ing-share');
+          if (costEl) costEl.textContent = formatMoney(cost);
+          if (shareEl) shareEl.textContent = '占 ' + share.toFixed(0) + '%';
+        }
+      }
+
+      function renderIngredientRows() {
+        var ings = currentRecipe.ingredients;
+        var html = '';
+        for (var i = 0; i < ings.length; i++) {
+          var ing = ings[i];
+          var pUnit = UNITS[ing.priceUnit] || UNITS.jin;
+          var compatibleUnits = GROUP_UNITS[pUnit.group] || ['g'];
+          if (compatibleUnits.indexOf(ing.amountUnit) === -1) {
+            ing.amountUnit = pUnit.defaultUsage;
+          }
+
+          var priceOptions = '';
+          for (var p = 0; p < PRICE_UNIT_KEYS.length; p++) {
+            var pk = PRICE_UNIT_KEYS[p];
+            priceOptions += '<option value="' + pk + '"' + (ing.priceUnit === pk ? ' selected' : '') + '>' + UNITS[pk].priceLabel + '</option>';
+          }
+
+          var amountOptions = '';
+          for (var a = 0; a < compatibleUnits.length; a++) {
+            var ak = compatibleUnits[a];
+            amountOptions += '<option value="' + ak + '"' + (ing.amountUnit === ak ? ' selected' : '') + '>' + UNITS[ak].label + '</option>';
+          }
+
+          html += '<div class="ing-row" data-index="' + i + '">' +
+            '<div class="ing-col-name">' +
+              '<div>' +
+                '<div class="mobile-label">配料名称</div>' +
+                '<input type="text" class="input-box ing-name" placeholder="如：五花肉、面粉" value="' + escapeHtml(ing.name) + '">' +
+              '</div>' +
+              '<button type="button" class="btn-icon-del ing-col-del-mobile" data-action="remove-ing" title="删除配料" aria-label="删除配料">×</button>' +
+            '</div>' +
+            '<div>' +
+              '<div class="mobile-label">进货单价</div>' +
+              '<div class="combo-input">' +
+                '<input type="number" class="input-box ing-price" min="0" step="0.01" placeholder="单价" value="' + escapeHtml(ing.price) + '">' +
+                '<select class="ing-price-unit" aria-label="单价单位">' + priceOptions + '</select>' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="mobile-label">用量</div>' +
+              '<div class="combo-input">' +
+                '<input type="number" class="input-box ing-amount" min="0" step="0.1" placeholder="用量" value="' + escapeHtml(ing.amount) + '">' +
+                '<select class="ing-amount-unit" aria-label="用量单位">' + amountOptions + '</select>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ing-col-sub">' +
+              '<div class="ing-subtotal">' +
+                '<div class="ing-cost">¥0.00</div>' +
+                '<div class="ing-share">占 0%</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn-icon-del ing-col-del-desktop" data-action="remove-ing" title="删除配料" aria-label="删除配料">×</button>' +
+          '</div>';
+        }
+        el.ingredientList.innerHTML = html;
+        updateMetricsDisplay();
+      }
+
+      function renderEditor() {
+        el.recipeNameInput.value = currentRecipe.name || '';
+        el.servingsInput.value = currentRecipe.servings || 1;
+        el.marginInput.value = currentRecipe.margin;
+        el.marginSlider.value = Math.min(90, Math.max(10, parseFloat(currentRecipe.margin) || 65));
+        el.actualPriceInput.value = currentRecipe.actualPrice || '';
+        el.recipeNoteInput.value = currentRecipe.note || '';
+        renderIngredientRows();
+        updateStatusBadge();
+      }
+
+      function markDirty() {
+        isDirty = true;
+        updateStatusBadge();
+      }
+
+      function selectRecipe(id) {
+        var found = store.recipes.find(function (r) { return r.id === id; });
+        if (!found) return;
+        currentRecipe = clone(found);
+        isDirty = false;
+        renderEditor();
+        renderRecipeList();
+        setMobileTab('editor');
+      }
+
+      function saveCurrentRecipe(asNew) {
+        var name = (currentRecipe.name || '').trim();
+        if (!name) {
+          showToast('请先填写菜品名称');
+          el.recipeNameInput.focus();
+          return;
+        }
+        currentRecipe.name = name;
+        currentRecipe.servings = Math.max(1, parseInt(currentRecipe.servings, 10) || 1);
+        var m = parseFloat(currentRecipe.margin);
+        if (!isFinite(m) || m < 0) m = 0;
+        if (m > 95) m = 95;
+        currentRecipe.margin = m;
+        currentRecipe.updatedAt = Date.now();
+
+        var existingIdx = asNew ? -1 : store.recipes.findIndex(function (r) { return r.id === currentRecipe.id; });
+        if (existingIdx >= 0) {
+          store.recipes[existingIdx] = clone(currentRecipe);
+          showToast('已更新菜谱「' + name + '」');
+        } else {
+          currentRecipe.id = uid();
+          if (asNew) {
+            currentRecipe.name = name + ' (副本)';
+            el.recipeNameInput.value = currentRecipe.name;
+          }
+          store.recipes.unshift(clone(currentRecipe));
+          showToast('已保存菜谱「' + currentRecipe.name + '」');
+        }
+
+        isDirty = false;
+        saveStore(store);
+        renderRecipeList();
+        updateStatusBadge();
+        updateMetricsDisplay();
+      }
+
+      // 事件绑定
+      document.querySelectorAll('.mobile-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMobileTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      el.searchInput.addEventListener('input', function () {
+        searchKeyword = el.searchInput.value;
+        renderRecipeList();
+      });
+
+      el.recipeList.addEventListener('click', function (e) {
+        var item = e.target.closest('.recipe-item');
+        if (!item) return;
+        selectRecipe(item.getAttribute('data-recipe-id'));
+      });
+
+      el.btnNewRecipe.addEventListener('click', function () {
+        currentRecipe = createEmptyRecipe();
+        isDirty = true;
+        renderEditor();
+        renderRecipeList();
+        setMobileTab('editor');
+        el.recipeNameInput.focus();
+        showToast('已新建空白菜谱');
+      });
+
+      el.btnSaveRecipe.addEventListener('click', function () {
+        saveCurrentRecipe(false);
+      });
+
+      el.btnDuplicateRecipe.addEventListener('click', function () {
+        saveCurrentRecipe(true);
+      });
+
+      el.btnDeleteRecipe.addEventListener('click', function () {
+        if (!currentRecipe.id) return;
+        el.confirmModalDesc.textContent = '确定要删除「' + (currentRecipe.name || '未命名菜谱') + '」吗？删除后无法恢复。';
+        el.confirmModal.classList.add('show');
+      });
+
+      el.btnCancelDelete.addEventListener('click', function () {
+        el.confirmModal.classList.remove('show');
+      });
+
+      el.confirmModal.addEventListener('click', function (e) {
+        if (e.target === el.confirmModal) {
+          el.confirmModal.classList.remove('show');
+        }
+      });
+
+      el.btnConfirmDelete.addEventListener('click', function () {
+        var targetId = currentRecipe.id;
+        var deletedName = currentRecipe.name || '菜谱';
+        store.recipes = store.recipes.filter(function (r) { return r.id !== targetId; });
+        saveStore(store);
+        el.confirmModal.classList.remove('show');
+
+        if (store.recipes.length > 0) {
+          currentRecipe = clone(store.recipes[0]);
+          isDirty = false;
+        } else {
+          currentRecipe = createEmptyRecipe();
+          isDirty = false;
+        }
+        renderEditor();
+        renderRecipeList();
+        showToast('已删除「' + deletedName + '」');
+      });
+
+      el.recipeNameInput.addEventListener('input', function () {
+        currentRecipe.name = el.recipeNameInput.value;
+        markDirty();
+      });
+
+      el.servingsInput.addEventListener('input', function () {
+        currentRecipe.servings = el.servingsInput.value;
+        markDirty();
+        updateMetricsDisplay();
+      });
+
+      el.marginSlider.addEventListener('input', function () {
+        currentRecipe.margin = parseFloat(el.marginSlider.value);
+        el.marginInput.value = currentRecipe.margin;
+        markDirty();
+        updateMetricsDisplay();
+      });
+
+      el.marginInput.addEventListener('input', function () {
+        currentRecipe.margin = el.marginInput.value;
+        var v = parseFloat(el.marginInput.value);
+        if (isFinite(v)) {
+          el.marginSlider.value = Math.min(90, Math.max(10, v));
+        }
+        markDirty();
+        updateMetricsDisplay();
+      });
+
+      el.marginPresets.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        var v = parseFloat(chip.getAttribute('data-margin'));
+        currentRecipe.margin = v;
+        el.marginInput.value = v;
+        el.marginSlider.value = v;
+        markDirty();
+        updateMetricsDisplay();
+      });
+
+      el.actualPriceInput.addEventListener('input', function () {
+        currentRecipe.actualPrice = el.actualPriceInput.value;
+        markDirty();
+        updateMetricsDisplay();
+      });
+
+      el.recipeNoteInput.addEventListener('input', function () {
+        currentRecipe.note = el.recipeNoteInput.value;
+        markDirty();
+      });
+
+      el.btnAddIngredient.addEventListener('click', function () {
+        currentRecipe.ingredients.push({
+          id: uid(),
+          name: '',
+          price: '',
+          priceUnit: 'jin',
+          amount: '',
+          amountUnit: 'g'
+        });
+        markDirty();
+        renderIngredientRows();
+        var inputs = el.ingredientList.querySelectorAll('.ing-name');
+        if (inputs.length > 0) {
+          inputs[inputs.length - 1].focus();
+        }
+      });
+
+      el.ingredientList.addEventListener('input', function (e) {
+        var row = e.target.closest('.ing-row');
+        if (!row) return;
+        var idx = parseInt(row.getAttribute('data-index'), 10);
+        var ing = currentRecipe.ingredients[idx];
+        if (!ing) return;
+
+        if (e.target.classList.contains('ing-name')) {
+          ing.name = e.target.value;
+        } else if (e.target.classList.contains('ing-price')) {
+          ing.price = e.target.value;
+        } else if (e.target.classList.contains('ing-amount')) {
+          ing.amount = e.target.value;
+        }
+        markDirty();
+        updateMetricsDisplay();
+      });
+
+      el.ingredientList.addEventListener('change', function (e) {
+        var row = e.target.closest('.ing-row');
+        if (!row) return;
+        var idx = parseInt(row.getAttribute('data-index'), 10);
+        var ing = currentRecipe.ingredients[idx];
+        if (!ing) return;
+
+        if (e.target.classList.contains('ing-price-unit')) {
+          var newPriceUnit = e.target.value;
+          var oldGroup = (UNITS[ing.priceUnit] || UNITS.jin).group;
+          var newGroup = (UNITS[newPriceUnit] || UNITS.jin).group;
+          ing.priceUnit = newPriceUnit;
+          if (oldGroup !== newGroup) {
+            ing.amountUnit = UNITS[newPriceUnit].defaultUsage;
+          }
+          markDirty();
+          renderIngredientRows();
+        } else if (e.target.classList.contains('ing-amount-unit')) {
+          ing.amountUnit = e.target.value;
+          markDirty();
+          updateMetricsDisplay();
+        }
+      });
+
+      el.ingredientList.addEventListener('click', function (e) {
+        var delBtn = e.target.closest('[data-action="remove-ing"]');
+        if (!delBtn) return;
+        var row = delBtn.closest('.ing-row');
+        if (!row) return;
+        var idx = parseInt(row.getAttribute('data-index'), 10);
+        if (currentRecipe.ingredients.length <= 1) {
+          currentRecipe.ingredients[0] = { id: uid(), name: '', price: '', priceUnit: 'jin', amount: '', amountUnit: 'g' };
+          showToast('已清空最后一行配料');
+        } else {
+          currentRecipe.ingredients.splice(idx, 1);
+        }
+        markDirty();
+        renderIngredientRows();
+      });
+
+      // 导出与导入 JSON 备份（纯离线）
+      el.btnExport.addEventListener('click', function () {
+        var payload = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          version: 1,
+          recipes: store.recipes
+        }, null, 2);
+        var blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        var d = new Date();
+        var stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        a.href = url;
+        a.download = '菜谱成本备份_' + stamp + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已导出 ' + store.recipes.length + ' 道菜谱备份');
+      });
+
+      el.btnImport.addEventListener('click', function () {
+        el.importFileInput.value = '';
+        el.importFileInput.click();
+      });
+
+      el.importFileInput.addEventListener('change', function () {
+        var file = el.importFileInput.files && el.importFileInput.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result || ''));
+            var list = Array.isArray(data) ? data : (data && Array.isArray(data.recipes) ? data.recipes : null);
+            if (!list) throw new Error('格式不对');
+            var imported = 0;
+            for (var i = 0; i < list.length; i++) {
+              var item = list[i];
+              if (!item || typeof item !== 'object') continue;
+              var normalized = {
+                id: item.id || uid(),
+                name: String(item.name || '导入菜谱'),
+                servings: Math.max(1, parseInt(item.servings, 10) || 1),
+                margin: isFinite(parseFloat(item.margin)) ? parseFloat(item.margin) : 65,
+                actualPrice: item.actualPrice != null ? String(item.actualPrice) : '',
+                note: String(item.note || ''),
+                updatedAt: item.updatedAt || Date.now(),
+                ingredients: Array.isArray(item.ingredients) && item.ingredients.length > 0
+                  ? item.ingredients.map(function (g) {
+                      return {
+                        id: g.id || uid(),
+                        name: String(g.name || ''),
+                        price: g.price != null ? String(g.price) : '',
+                        priceUnit: UNITS[g.priceUnit] ? g.priceUnit : 'jin',
+                        amount: g.amount != null ? String(g.amount) : '',
+                        amountUnit: UNITS[g.amountUnit] ? g.amountUnit : 'g'
+                      };
+                    })
+                  : [{ id: uid(), name: '', price: '', priceUnit: 'jin', amount: '', amountUnit: 'g' }]
+              };
+              var idx = store.recipes.findIndex(function (r) { return r.id === normalized.id; });
+              if (idx >= 0) {
+                store.recipes[idx] = normalized;
+              } else {
+                store.recipes.unshift(normalized);
+              }
+              imported++;
+            }
+            if (imported === 0) throw new Error('空数据');
+            saveStore(store);
+            currentRecipe = clone(store.recipes[0]);
+            isDirty = false;
+            renderEditor();
+            renderRecipeList();
+            showToast('成功导入 ' + imported + ' 道菜谱');
+          } catch (err) {
+            showToast('导入失败：请选择有效的菜谱备份 JSON 文件');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      // 初始化渲染
+      renderRecipeList();
+      renderEditor();
+    })();
+  </script>
+</body>
+</html>
