@@ -1,10 +1,34 @@
 # Antigravity Tools
 
-一组开箱即用的离线单文件 HTML 实用小工具，下载后在浏览器中直接打开即可使用。
+A collection of free, single-file HTML tools that run entirely in the browser — no install, no sign-up, no server. Open a file (or the live demo) and use it. Built for small shops, freelancers, and students who need a quick generator or calculator without installing an app.
 
-## 工具列表
+一组开箱即用的离线单文件 HTML 实用小工具，下载后在浏览器中直接打开即可使用，无需安装、无需注册。
 
-- **小店报价单生成器**（`shop-quote-generator.html`）：面向小店与个体商户的离线报价单制作工具，支持明细编辑、自动汇总与本地自动保存。
-- **美甲美发价目表海报工具**（`nail-hair-price-poster.html`）：专为美甲美发门店设计的价目表海报生成器，内置多款主题配色并支持快速编辑与导出。
-- **电子请帖生成器**（`e-invitation-generator.html`）：支持婚礼、生日等常见场景的电子请帖制作工具，可自定义文案与样式并实时预览。
-- **AI 店铺起名工具**（`ai-shop-naming-tool.html`）：按行业与风格快速生成店铺品牌名，支持免费词库即时生成及填入自有 DeepSeek Key 获取 AI 创意命名。
+**Live demo:** https://q2457286086-sys.github.io/antigravity-tools/
+
+## Tools 工具列表
+
+- **Shop Quote Generator 小店报价单生成器** (`shop-quote-generator.html`) — itemized quotes for small shops, auto totals, local auto-save.
+- **Payslip Generator 工资条生成器** (`shop-payslip-generator.html`) — printable employee payslips for small businesses.
+- **Price Poster 美甲美发价目表海报** (`nail-hair-price-poster.html`) — themed price-list posters for salons and nail studios.
+- **E-Invitation Generator 电子请帖生成器** (`e-invitation-generator.html`) — wedding/birthday e-invitations with live preview.
+- **AI Shop Naming Tool AI 店铺起名工具** (`ai-shop-naming-tool.html`) — shop name ideas by industry and style, with an optional bring-your-own-key AI mode.
+- **Course Schedule Generator 课程表生成器** (`course-schedule-generator.html`) — class timetable builder for students.
+- **Bill Splitter 分摊计算器** (`group-split.html`) — split group expenses fairly.
+- **Rent & Utility Splitter 房租水电分摊** (`rent-utility-splitter.html`) — split rent and utility bills among roommates.
+- **Shipping Label Printer 快递标签打印** (`shipping-label-printer.html`) — printable shipping labels.
+- **Recipe Cost Calculator 菜品成本计算** (`recipe-cost.html`) — ingredient cost and margin calculator for small eateries.
+- **Daily Ledger 日常记账** (`daily-ledger.html`) — simple daily income/expense ledger.
+- **Rent Ledger 房租记账** (`rent-ledger.html`) — rent payment tracker for landlords and tenants.
+
+## Distribution
+
+All 12 tools are listed in the public [TechTools](https://techtools.dev) directory and served via GitHub Pages. Each tool is a single self-contained HTML file with zero dependencies — download one file and it works offline.
+
+## Maintenance
+
+This project is actively maintained by a single maintainer: new tools, fixes, and improvements ship regularly, and every change is reviewed before release. Issues and suggestions are welcome.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
